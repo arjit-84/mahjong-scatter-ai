@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahjong Scatter AI V3 - Advanced Backtesting</title>
+<style>
+:root{--bg:#10151f;--panel:#1c2636;--panel2:#101a2b;--line:#3a4960;--gold:#ffca5c;--muted:#b5c0d0;--green:#20c878;--red:#e34b55;--blue:#5ca9ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#eef3fa;font-family:Arial,sans-serif;line-height:1.45}
+.wrap{max-width:900px;margin:auto;padding:18px}
+header{text-align:center;padding:18px 8px 22px}
+h1{color:var(--gold);font-size:clamp(24px,5vw,36px);margin:4px 0}
+.sub{color:var(--muted);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+h2{color:var(--gold);font-size:21px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel2);border-radius:12px;padding:13px;text-align:center;min-width:0}
+.stat small{display:block;color:var(--muted);font-size:13px}
+.stat strong{display:block;color:var(--gold);font-size:clamp(19px,4vw,27px);margin-top:4px;overflow-wrap:anywhere}
+label{display:block;color:#dce5f1;margin:10px 0 5px}
+input,select{width:100%;background:#101a2b;color:#fff;border:1px solid #53647b;border-radius:10px;padding:13px;font-size:16px}
+button{border:0;border-radius:11px;padding:14px 16px;font-size:16px;font-weight:bold;cursor:pointer}
+.primary{background:var(--green);color:#062415;width:100%;margin-top:14px}
+.secondary{background:#53647b;color:white;width:100%;margin-top:9px}
+.note{background:#2a2630;border-left:4px solid var(--gold);padding:12px;border-radius:8px;color:#e8dfc9;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 7px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted)}
+.best{color:var(--green);font-weight:bold}
+.bad{color:#ff8b8b}
+.muted{color:var(--muted)}
+.pill{display:inline-block;background:#29384d;padding:4px 9px;border-radius:20px;font-size:12px;color:#dce5f1}
+#status{margin-top:12px;color:var(--muted);font-size:13px}
+ul{padding-left:20px;color:var(--muted)}
+footer{text-align:center;color:#8996a8;font-size:12px;padding:20px 8px}
+@media(max-width:560px){.wrap{padding:12px}.card{padding:14px}.grid3{grid-template-columns:1fr}.table-wrap{overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="pill">SIMULATOR • VIRTUAL BALANCE ONLY</div>
+  <h1>🀄 MAHJONG SCATTER AI V3</h1>
+  <div class="sub">ADVANCED BACKTESTING ENGINE</div>
+</header>
+
+<section class="card">
+<h2>⚙️ Pengaturan Pengujian</h2>
+<div class="grid">
+  <div><label for="rounds">Jumlah putaran</label>
+    <select id="rounds"><option>1000</option><option>5000</option><option selected>10000</option></select></div>
+  <div><label for="seed">Seed dataset</label><input id="seed" type="number" value="20261207" min="1"></div>
+  <div><label for="balance">Saldo awal virtual</label><input id="balance" type="number" value="1000000" min="1000" step="1000"></div>
+  <div><label for="stake">Taruhan dasar virtual</label><input id="stake" type="number" value="1000" min="1" step="100"></div>
+  <div><label for="winprob">Peluang WIN asumsi (%)</label><input id="winprob" type="number" value="30" min="1" max="99"></div>
+  <div><label for="scatterprob">Peluang SCATTER asumsi (%)</label><input id="scatterprob" type="number" value="5" min="0" max="50" step="0.5"></div>
+  <div><label for="multiplier">Pengembalian total saat WIN (x taruhan)</label><input id="multiplier" type="number" value="2" min="0" max="20" step="0.1"></div>
+  <div><label for="window">Jendela analisis AUTO (putaran)</label><input id="window" type="number" value="20" min="5" max="200"></div>
+</div>
+<button class="primary" id="run">▶ JALANKAN BACKTEST 3 STRATEGI</button>
+<button class="secondary" id="reset">RESET HASIL</button>
+<div id="status">Siap diuji. Ketiga strategi akan memakai urutan hasil simulasi yang sama.</div>
+</section>
+
+<section class="card">
+<h2>📊 Perbandingan Strategi</h2>
+<div class="note">Aturan strategi: AGGRESSIVE mencoba bertaruh setiap putaran; BALANCED bertaruh selang-seling; AUTO hanya bertaruh bila win rate historis pada jendela sebelumnya mencapai ambang 30%. Semua keputusan hanya memakai data masa lalu.</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Strategi</th><th>Saldo akhir</th><th>ROI</th><th>Win rate taruhan</th><th>Taruhan</th><th>Max DD</th></tr></thead>
+<tbody id="results"><tr><td colspan="6" class="muted" style="text-align:center">Belum ada hasil backtest</td></tr></tbody>
+</table>
+</div>
+<div class="grid3" style="margin-top:14px">
+  <div class="stat"><small>Strategi saldo tertinggi</small><strong id="topBalance">—</strong></div>
+  <div class="stat"><small>Strategi ROI tertinggi</small><strong id="topRoi">—</strong></div>
+  <div class="stat"><small>Dataset scatter</small><strong id="scatterCount">—</strong></div>
+</div>
+</section>
+
+<section class="card">
+<h2>🔬 Rincian Hasil</h2>
+<div class="grid">
+  <div class="stat"><small>Jumlah putaran diuji</small><strong id="totalRounds">—</strong></div>
+  <div class="stat"><small>Jumlah WIN pada dataset</small><strong id="totalWins">—</strong></div>
+  <div class="stat"><small>Jumlah MISS pada dataset</small><strong id="totalMiss">—</strong></div>
+  <div class="stat"><small>Scatter pada dataset</small><strong id="totalScatter">—</strong></div>
+</div>
+<p class="muted" id="explain">Jalankan backtest untuk melihat rincian.</p>
+</section>
+
+<section class="card">
+<h2>🧠 Catatan Mesin V3</h2>
+<ul>
+<li>Backtest menggunakan satu dataset bersama agar perbandingan lebih adil.</li>
+<li>WIN/MISS dihasilkan secara acak sesuai asumsi yang Mama masukkan, bukan dari situs permainan.</li>
+<li>SCATTER dicatat sebagai peristiwa terpisah dan tidak dianggap sebagai sinyal prediksi.</li>
+<li>ROI, saldo akhir, dan drawdown dihitung dari transaksi virtual.</li>
+<li>Strategi dengan hasil tertinggi pada satu simulasi belum tentu terbaik pada dataset lain.</li>
+</ul>
+<div class="note">Penting: angka peluang dan pengembalian adalah asumsi demonstrasi yang dapat diubah. Simulasi ini bukan model RTP resmi, tidak membaca permainan Pragmatic, dan tidak memprediksi hasil permainan uang asli.</div>
+</section>
+<footer>MAHJONG SCATTER AI V3 • EDUCATIONAL BACKTESTER • NO REAL MONEY</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function rngFactory(seed){let s=(seed>>>0)||1;return()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function money(n){return Math.round(n).toLocaleString('id-ID')}
+function runBacktest(){
+ const n=Number($('rounds').value),seed=Number($('seed').value)||1;
+ const initial=Number($('balance').value),stake=Number($('stake').value);
+ const wp=Number($('winprob').value)/100,sp=Number($('scatterprob').value)/100;
+ const mult=Number($('multiplier').value),winWindow=Math.max(5,Number($('window').value));
+ if(!(initial>0&&stake>0&&wp>0&&wp<1&&sp>=0&&sp<=.5&&mult>=0)){ $('status').textContent='Periksa kembali nilai pengaturan.';return; }
+ const rng=rngFactory(seed),data=[];let scatter=0,wins=0,miss=0;
+ for(let i=0;i<n;i++){let isScatter=rng()<sp;let isWin=rng()<wp;data.push({scatter:isScatter,win:isWin});if(isScatter)scatter++;if(isWin)wins++;else miss++;}
+ const configs=[
+  {name:'AUTO',decide:(i,h)=>{if(i<winWindow)return false;let recent=h.slice(i-winWindow,i);let rate=recent.filter(x=>x.win).length/recent.length;return rate>=.30;},factor:1},
+  {name:'BALANCED',decide:(i)=>i%2===0,factor:1},
+  {name:'AGGRESSIVE',decide:()=>true,factor:1}
+ ];
+ const stats=configs.map(cfg=>{
+  let bal=initial,peak=initial,maxDD=0,bets=0,w=0,staked=0,profit=0;
+  for(let i=0;i<n;i++){
+   if(!cfg.decide(i,data))continue;
+   let bet=Math.min(stake*cfg.factor,bal);if(bet<=0)break;
+   bets++;staked+=bet;bal-=bet;
+   if(data[i].win){w++;let returned=bet*mult;bal+=returned;profit+=returned-bet;}
+   else profit-=bet;
+   if(bal>peak)peak=bal;
+   let dd=peak>0?(peak-bal)/peak*100:0;if(dd>maxDD)maxDD=dd;
+  }
+  return{name:cfg.name,balance:bal,roi:staked?((bal-initial)/staked)*100:0,winrate:bets?w/bets*100:0,bets,maxDD,staked};
+ });
+ const best=[...stats].sort((a,b)=>b.balance-a.balance)[0];
+ $('results').innerHTML=stats.map(s=>`<tr><td>${s.name}</td><td>${money(s.balance)}</td><td class="${s.roi>=0?'best':'bad'}">${s.roi.toFixed(2)}%</td><td>${s.winrate.toFixed(2)}%</td><td>${s.bets.toLocaleString('id-ID')}</td><td>${s.maxDD.toFixed(2)}%</td></tr>`).join('');
+ $('topBalance').textContent=best.name;
+ $('topRoi').textContent=[...stats].sort((a,b)=>b.roi-a.roi)[0].name;
+ $('scatterCount').textContent=scatter.toLocaleString('id-ID');
+ $('totalRounds').textContent=n.toLocaleString('id-ID');
+ $('totalWins').textContent=wins.toLocaleString('id-ID');
+ $('totalMiss').textContent=miss.toLocaleString('id-ID');
+ $('totalScatter').textContent=scatter.toLocaleString('id-ID');
+ $('explain').textContent=`Dataset seed ${seed}: ${wins} WIN, ${miss} MISS, ${scatter} SCATTER. Setiap strategi diuji pada urutan hasil yang sama. Hasil terbaik pada dataset ini adalah ${best.name}; ini bukan bukti strategi dapat memprediksi hasil berikutnya.`;
+ $('status').textContent='Backtest selesai. Ulangi dengan seed berbeda untuk menguji kestabilan hasil.';
+}
+$('run').addEventListener('click',runBacktest);
+$('reset').addEventListener('click',()=>{ $('results').innerHTML='<tr><td colspan="6" class="muted" style="text-align:center">Belum ada hasil backtest</td></tr>';['topBalance','topRoi','scatterCount','totalRounds','totalWins','totalMiss','totalScatter'].forEach(id=>$(id).textContent='—');$('explain').textContent='Jalankan backtest untuk melihat rincian.';$('status').textContent='Hasil direset. Pengaturan tetap tersimpan.';});
+</script>
+</body>
+</html>
