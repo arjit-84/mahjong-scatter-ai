@@ -19,6 +19,15 @@ jobs:
         run: |
           PROJECT_DIR=$(dirname "$(find . -name settings.gradle.kts -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
+      - name: Fix Java Kotlin Compatibility
+        run: |
+          FILE="$PROJECT_DIR/app/build.gradle.kts"
+          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' "$FILE"
+          sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' "$FILE"
+          echo "Java and Kotlin target fixed to 17"
+          cat "$FILE"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
