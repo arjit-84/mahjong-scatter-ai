@@ -21,12 +21,52 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Fix Java Kotlin Compatibility
+        
+      - name: Fix Java Kotlin Compatibility
         run: |
           FILE="$PROJECT_DIR/app/build.gradle.kts"
-          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' "$FILE"
-          sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' "$FILE"
-          echo "Java and Kotlin target fixed to 17"
-          cat "$FILE"
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
+          s = p.read_text()
+
+          s = s.replace(
+              "JavaVersion.VERSION_1_8",
+              "JavaVersion.VERSION_17"
+          )
+          s = re.sub(
+              r'jvmTarget\s*=\s*"1\.8"',
+              'jvmTarget = "17"',
+              s
+          )
+
+          if "compileOptions {" not in s:
+              s = s.replace(
+                  "    defaultConfig {",
+                  '''    compileOptions {
+                      sourceCompatibility = JavaVersion.VERSION_17
+                      targetCompatibility = JavaVersion.VERSION_17
+                  }
+
+              defaultConfig {''', 1
+              )
+
+          if "kotlinOptions {" not in s:
+              s = s.replace(
+                  "    defaultConfig {",
+                  '''    kotlinOptions {
+                      jvmTarget = "17"
+                  }
+
+              defaultConfig {''', 1
+              )
+
+          p.write_text(s)
+          print("Java dan Kotlin disamakan ke versi 17")
+          PY
+
 
       - uses: actions/setup-java@v4
         with:
