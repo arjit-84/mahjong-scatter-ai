@@ -22,6 +22,9 @@ jobs:
       - name: Verify Android project
         run: |
           echo "Project: $PROJECT_DIR"
+                    echo "===== CAPTURE SERVICE SOURCE ====="
+          nl -ba "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt" | sed -n '55,70p'
+          echo "===== END SOURCE ====="
           test -f "$PROJECT_DIR/app/build.gradle.kts"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"  
