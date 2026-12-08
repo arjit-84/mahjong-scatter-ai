@@ -20,7 +20,7 @@ jobs:
           PROJECT_DIR=$(dirname "$(find . -name settings.gradle.kts -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Fix Java Kotlin Compatibility
+      
         
       - name: Fix Java Kotlin Compatibility
         run: |
