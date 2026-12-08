@@ -19,6 +19,12 @@ jobs:
         run: |
           PROJECT_DIR=$(dirname "$(find . -name settings.gradle.kts -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+      - name: Verify Android project
+        run: |
+          echo "Project: $PROJECT_DIR"
+          test -f "$PROJECT_DIR/app/build.gradle.kts"
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"  
 
       
         
