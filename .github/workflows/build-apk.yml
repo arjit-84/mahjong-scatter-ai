@@ -17,7 +17,7 @@ jobs:
           find . -name build.gradle.kts
       - name: Locate Android project
         run: |
-          PROJECT_DIR=$(dirname "$(find . -name settings.gradle.kts -print -quit)")
+          PROJECT_DIR=$(dirname "$(find . -maxdepth 3 -name settings.gradle.kts -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
       - name: Verify Android project
         run: |
