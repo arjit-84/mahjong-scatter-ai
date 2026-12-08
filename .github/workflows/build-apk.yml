@@ -13,7 +13,7 @@ jobs:
 
       - name: Extract Android project
         run: |
-          unzip -o MahjongAI_V5_Revisi.zip -d .
+          unzip -o MahjongAI_V5_Revisi_FIX.zip -d .
           find . -name build.gradle.kts
       - name: Locate Android project
         run: |
