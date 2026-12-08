@@ -305,7 +305,7 @@ private fun processLatestImage(source: ImageReader) {
         image?.close()
         bitmap?.recycle()
         processing.set(false)
-        updateBubble("V5 • ERROR: ${e.message}")
+        updateBubble("ERR: ${e.javaClass.simpleName}")
     }
 }
 
