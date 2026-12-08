@@ -92,7 +92,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
+      - name: Fix CaptureService Color
+        run: |
+          FILE="$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
+          sed -i 's/setBackgroundColor(0xdd17243a)/setBackgroundColor(0xdd17243a.toInt())/' "$FILE"
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
