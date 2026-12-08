@@ -263,7 +263,7 @@ class CaptureService : Service() {
         } catch (e: Exception) {
             image?.close()
             processing.set(false)
-            updateBubble("V5 • ERROR")
+            updateBubble("V5 • ERROR: ${e.message ?: e.javaClass.simpleName}")
         }
     }
 
