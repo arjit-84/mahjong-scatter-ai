@@ -46,6 +46,8 @@ class CaptureService : Service() {
     private var selectedSpeed = "NORMAL"
     @Volatile private var capturePaused = false
     @Volatile private var latestRecognizedText: String = ""
+    // Combined count for both approved Scatter designs; populated by the visual detector.
+    @Volatile private var scatterCount: Int = 0
     private var orbPulse: AnimatorSet? = null
 
     private var imageThread: HandlerThread? = null
@@ -298,19 +300,28 @@ class CaptureService : Service() {
         }
     }
 
+    /** Update the combined Scatter count (dragon + glowing red). The mission text 0/3 is never used here. */
+    private fun updateScatterCount(count: Int) {
+        scatterCount = count.coerceAtLeast(0)
+        updateBubble("AKTIF")
+    }
+
     private fun updateBubble(message: String) {
         val view = bubble ?: return
         view.post {
             view.contentDescription = "TIEXS V5: $message"
             val paused = message.contains("JEDA") || capturePaused
-            val colors = if (paused)
-                intArrayOf(Color.rgb(75, 82, 95), Color.rgb(35, 40, 50))
-            else
-                intArrayOf(Color.rgb(25, 110, 135), Color.rgb(12, 27, 52))
+            val scatterAlert = !paused && scatterCount >= 3
+            view.contentDescription = "TIEXS V5: $message • Scatter terdeteksi $scatterCount"
+            val colors = when {
+                paused -> intArrayOf(Color.rgb(75, 82, 95), Color.rgb(35, 40, 50))
+                scatterAlert -> intArrayOf(Color.rgb(255, 245, 0), Color.rgb(210, 160, 0))
+                else -> intArrayOf(Color.rgb(25, 75, 115), Color.rgb(12, 27, 52))
+            }
             view.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
                 shape = GradientDrawable.OVAL
                 setStroke((2 * resources.displayMetrics.density).toInt(),
-                    if (paused) Color.LTGRAY else Color.rgb(80, 220, 245))
+                    when { paused -> Color.LTGRAY; scatterAlert -> Color.rgb(255, 255, 90); else -> Color.rgb(80, 220, 245) })
             }
             if (paused) {
                 orbPulse?.pause()
