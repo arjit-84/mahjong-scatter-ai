@@ -241,47 +241,48 @@ class CaptureService : Service() {
     }
 
     private fun processLatestImage(source: ImageReader) {
+        // Always drain the ImageReader first. Otherwise frames can pile up
+        // while ML Kit is still processing the previous frame.
+        val image = try {
+            source.acquireLatestImage()
+        } catch (e: Exception) {
+            updateBubble("V5 • CAPTURE ERROR: ${e.javaClass.simpleName}")
+            return
+        } ?: return
+
         if (!processing.compareAndSet(false, true)) {
+            image.close()
             return
         }
 
-        var image: Image? = null
+        var paddedBitmap: Bitmap? = null
+        var bitmap: Bitmap? = null
 
         try {
-            image = source.acquireLatestImage()
+            val plane = image.planes[0]
+            val rowPadding = plane.rowStride - plane.pixelStride * image.width
+            val bitmapWidth = image.width + rowPadding / plane.pixelStride
 
-            if (image == null) {
-                processing.set(false)
-                return
+            paddedBitmap = Bitmap.createBitmap(
+                bitmapWidth,
+                image.height,
+                Bitmap.Config.ARGB_8888
+            )
+            paddedBitmap.copyPixelsFromBuffer(plane.buffer)
+
+            bitmap = if (bitmapWidth == image.width) {
+                paddedBitmap
+            } else {
+                Bitmap.createBitmap(
+                    paddedBitmap,
+                    0,
+                    0,
+                    image.width,
+                    image.height
+                )
             }
 
-            val plane = image.planes[0]
-val rowPadding = plane.rowStride - plane.pixelStride * image.width
-val bitmapWidth = image.width + rowPadding / plane.pixelStride
-
-val paddedBitmap = Bitmap.createBitmap(
-    bitmapWidth,
-    image.height,
-    Bitmap.Config.ARGB_8888
-)
-
-paddedBitmap.copyPixelsFromBuffer(plane.buffer)
-
-val bitmap = if (bitmapWidth == image.width) {
-    paddedBitmap
-} else {
-    Bitmap.createBitmap(
-        paddedBitmap,
-        0,
-        0,
-        image.width,
-        image.height
-    )
-}
-
-val input = InputImage.fromBitmap(bitmap, 0)
-
-            val capturedImage = image
+            val input = InputImage.fromBitmap(bitmap, 0)
 
             recognizer.process(input)
                 .addOnSuccessListener { result ->
@@ -290,20 +291,24 @@ val input = InputImage.fromBitmap(bitmap, 0)
                         .ifBlank { "Belum ada teks terbaca" }
 
                     updateBubble(
-                        "V5 • MEMBACA\n" +
-                            text.replace("\n", " ").take(120)
+                        "V5 • MEMBACA\\n" +
+                            text.replace("\\n", " ").take(120)
                     )
                 }
-                .addOnFailureListener {
-                    updateBubble("V5 • OCR ERROR")
+                .addOnFailureListener { error ->
+                    updateBubble("V5 • OCR ERROR: ${error.javaClass.simpleName}")
                 }
                 .addOnCompleteListener {
-                    capturedImage.close()
+                    image.close()
+                    bitmap?.let { if (it !== paddedBitmap && !it.isRecycled) it.recycle() }
+                    paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
                     processing.set(false)
                 }
 
         } catch (e: Exception) {
-            image?.close()
+            image.close()
+            bitmap?.let { if (it !== paddedBitmap && !it.isRecycled) it.recycle() }
+            paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
             processing.set(false)
             updateBubble("V5 • ERROR: ${e.javaClass.simpleName}: ${e.message}")
         }
