@@ -39,7 +39,10 @@ class CaptureService : Service() {
     private var virtualDisplay: VirtualDisplay? = null
     private var reader: ImageReader? = null
     private var bubble: TextView? = null
+    private var infoBubble: TextView? = null
+    private var historyBubble: TextView? = null
     private var windowManager: WindowManager? = null
+    private val ocrHistory = ArrayDeque<String>()
     private var lastBubbleMessage: String? = null
     @Volatile private var capturePaused = false
     @Volatile private var latestRecognizedText: String = ""
@@ -232,8 +235,109 @@ class CaptureService : Service() {
         try {
             windowManager?.addView(bubble, params)
             startOrbPulse()
+            showInfoBubbles()
         } catch (_: Exception) {
             bubble = null
+        }
+    }
+
+    private fun showInfoBubbles() {
+        if (!Settings.canDrawOverlays(this)) return
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        if (infoBubble == null) {
+            infoBubble = createPanel(
+                "TIEX'S • INFO GAME\\nMenunggu hasil pembacaan layar…",
+                Color.rgb(25, 45, 80)
+            )
+            addDraggablePanel(infoBubble!!, 250, 150)
+        }
+        if (historyBubble == null) {
+            historyBubble = createPanel(
+                "TIEX'S • RIWAYAT\\nBelum ada catatan OCR.",
+                Color.rgb(65, 45, 90)
+            )
+            addDraggablePanel(historyBubble!!, 390, 150)
+        }
+    }
+
+    private fun createPanel(message: String, color: Int): TextView =
+        TextView(this).apply {
+            text = message
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(14, 10, 14, 10)
+            background = GradientDrawable().apply {
+                setColor(color)
+                cornerRadius = 14f * resources.displayMetrics.density
+                setStroke((1 * resources.displayMetrics.density).toInt(), Color.rgb(90, 190, 235))
+            }
+            elevation = 10f
+        }
+
+    private fun addDraggablePanel(view: TextView, top: Int, right: Int) {
+        val type = if (Build.VERSION.SDK_INT >= 26)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else WindowManager.LayoutParams.TYPE_PHONE
+        val params = WindowManager.LayoutParams(
+            (220 * resources.displayMetrics.density).toInt(),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = (right * resources.displayMetrics.density).toInt()
+            y = (top * resources.displayMetrics.density).toInt()
+        }
+        var downX = 0f
+        var downY = 0f
+        var startX = 0
+        var startY = 0
+        var moved = false
+        val slop = ViewConfiguration.get(this).scaledTouchSlop
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    startX = params.x
+                    startY = params.y
+                    moved = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (kotlin.math.abs(dx) > slop || kotlin.math.abs(dy) > slop) moved = true
+                    if (moved) {
+                        params.x = (startX - dx.toInt()).coerceAtLeast(0)
+                        params.y = (startY + dy.toInt()).coerceAtLeast(0)
+                        try { windowManager?.updateViewLayout(v, params) } catch (_: Exception) {}
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved) v.visibility = if (v.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> true
+                else -> true
+            }
+        }
+        try { windowManager?.addView(view, params) } catch (_: Exception) {}
+    }
+
+    private fun updateInfoBubbles(text: String) {
+        val cleaned = text.replace(Regex("\\s+"), " ").trim()
+        val preview = if (cleaned.isBlank()) "Belum ada teks terbaca." else cleaned.take(220)
+        infoBubble?.post {
+            infoBubble?.text = "TIEX'S • INFO GAME\\nStatus: PEMBACAAN AKTIF\\n$preview"
+        }
+        historyBubble?.post {
+            historyBubble?.text = "TIEX'S • RIWAYAT OCR\\n" +
+                if (ocrHistory.isEmpty()) "Belum ada catatan." else ocrHistory.joinToString("\\n") { "• $it" }
         }
     }
 
@@ -370,6 +474,12 @@ class CaptureService : Service() {
                 .addOnSuccessListener { result ->
                     // Keep OCR output internal; never print recognized text on the floating orb.
                     latestRecognizedText = result.text.take(1000)
+                    val line = result.text.replace(Regex("\\s+"), " ").trim().take(90)
+                    if (line.isNotBlank() && (ocrHistory.isEmpty() || ocrHistory.last() != line)) {
+                        ocrHistory.addLast(line)
+                        while (ocrHistory.size > 5) ocrHistory.removeFirst()
+                    }
+                    updateInfoBubbles(latestRecognizedText)
                 }
                 .addOnFailureListener { error ->
                     updateBubble("ERROR")
@@ -420,6 +530,13 @@ class CaptureService : Service() {
         }
 
         bubble = null
+        listOfNotNull(infoBubble, historyBubble).forEach {
+            try { windowManager?.removeView(it) } catch (_: Exception) {}
+        }
+        infoBubble = null
+        historyBubble = null
+        orbPulse?.cancel()
+        orbPulse = null
         recognizer.close()
 
         super.onDestroy()
