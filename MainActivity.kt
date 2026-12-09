@@ -1,6 +1,7 @@
 package com.tiexs.mahjongv5
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
@@ -83,6 +84,17 @@ class MainActivity : Activity() {
             setOnClickListener {
                 val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                 startActivityForResult(manager.createScreenCaptureIntent(), requestCapture)
+            }
+        })
+
+        box.addView(Button(this).apply {
+            text = "RIWAYAT DETEKSI"
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("TIEX'S • RIWAYAT DETEKSI")
+                    .setMessage(ObservationHistory.format(this@MainActivity))
+                    .setPositiveButton("TUTUP", null)
+                    .show()
             }
         })
 
