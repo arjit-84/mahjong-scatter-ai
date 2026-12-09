@@ -32,6 +32,7 @@ class CaptureService : Service() {
     private var reader: ImageReader? = null
     private var bubble: TextView? = null
     private var windowManager: WindowManager? = null
+    private var lastBubbleMessage: String? = null
 
     private var imageThread: HandlerThread? = null
     private var imageHandler: Handler? = null
@@ -165,7 +166,8 @@ class CaptureService : Service() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_SECURE,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.END
@@ -181,27 +183,19 @@ class CaptureService : Service() {
     }
 
     private fun updateBubble(message: String) {
-    bubble?.post {
-        bubble?.let { view ->
-            view.text = message
+        // Keep the panel in its original top-right position.
+        // Ignore identical updates to prevent unnecessary redraw/flicker.
+        if (message == lastBubbleMessage) return
+        lastBubbleMessage = message
 
-            if (message.contains("ERROR")) {
-                view.textSize = 16f
-                view.setPadding(24, 24, 24, 24)
-                view.gravity = Gravity.CENTER
-
-                val params = view.layoutParams as WindowManager.LayoutParams
-                params.width = (resources.displayMetrics.widthPixels * 0.9f).toInt()
-                params.height = WindowManager.LayoutParams.WRAP_CONTENT
-                params.gravity = Gravity.CENTER
-                params.x = 0
-                params.y = 0
-
-                windowManager?.updateViewLayout(view, params)
+        bubble?.post {
+            bubble?.let { view ->
+                if (view.text.toString() != message) {
+                    view.text = message
+                }
             }
         }
     }
-}
 
     private fun beginCapture() {
         showBubble()
