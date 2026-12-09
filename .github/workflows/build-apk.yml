@@ -1,4 +1,4 @@
-name: Build TIEX'S V5 FIX APK
+name: Build TIEXS Universal AI
 
 on:
   workflow_dispatch:
@@ -6,6 +6,7 @@ on:
     paths:
       - 'CaptureService.kt'
       - 'MainActivity.kt'
+      - 'GameSystemDetector.kt'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -19,12 +20,16 @@ jobs:
         run: |
           unzip -o MahjongAI_V5_Revisi_FIX.zip -d .
           find . -name build.gradle.kts
+
       - name: Locate Android project
         run: |
           PROJECT_DIR=$(dirname "$(find . -maxdepth 3 -name settings.gradle.kts -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          mkdir -p "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5"
           cp CaptureService.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
           cp MainActivity.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"
+          cp GameSystemDetector.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/GameSystemDetector.kt"
+
       - name: Set app display name
         run: |
           python3 - <<'PY'
@@ -41,19 +46,18 @@ jobs:
           app = root.find("application")
           if app is None:
               raise SystemExit("Application tag tidak ditemukan")
-          app.set(android + "label", "TIEX'S V5 FIX")
+          app.set(android + "label", "TIEXS UNIVERSAL AI")
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
-          print("Nama aplikasi diubah menjadi TIEX'S V5 FIX")
+          print("Nama aplikasi diubah menjadi TIEXS UNIVERSAL AI")
           PY
+
       - name: Verify Android project
         run: |
           echo "Project: $PROJECT_DIR"
-          echo "===== CAPTURE SERVICE SOURCE ====="
-          nl -ba "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt" | sed -n '145,160p'
-          echo "===== END SOURCE ====="
           test -f "$PROJECT_DIR/app/build.gradle.kts"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/GameSystemDetector.kt"
 
       - name: Fix Java Kotlin Compatibility
         run: |
@@ -64,38 +68,27 @@ jobs:
 
           p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
           s = p.read_text()
-
-          s = s.replace(
-              "JavaVersion.VERSION_1_8",
-              "JavaVersion.VERSION_17"
-          )
-          s = re.sub(
-              r'jvmTarget\s*=\s*"1\.8"',
-              'jvmTarget = "17"',
-              s
-          )
-
+          s = s.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
+          s = re.sub(r'jvmTarget\\s*=\\s*"1\\.8"', 'jvmTarget = "17"', s)
           if "compileOptions {" not in s:
               s = s.replace(
                   "    defaultConfig {",
-                  '''    compileOptions {
+                  """    compileOptions {
                       sourceCompatibility = JavaVersion.VERSION_17
                       targetCompatibility = JavaVersion.VERSION_17
                   }
 
-              defaultConfig {''', 1
+              defaultConfig {""", 1
               )
-
           if "kotlinOptions {" not in s:
               s = s.replace(
                   "    defaultConfig {",
-                  '''    kotlinOptions {
+                  """    kotlinOptions {
                       jvmTarget = "17"
                   }
 
-              defaultConfig {''', 1
+              defaultConfig {""", 1
               )
-
           p.write_text(s)
           print("Java dan Kotlin disamakan ke versi 17")
           PY
@@ -116,18 +109,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Fix CaptureService Color
-        run: |
-          FILE="$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
-          sed -i 's/setBackgroundColor(0xdd17243a)/setBackgroundColor(0xdd17243a.toInt())/' "$FILE"
-
-      - name: Build APK
+      - name: Build TIEXS Universal AI
         run: |
           cd "$PROJECT_DIR"
           gradle assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/tiexs-v5-fix.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/tiexs-universal-ai.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TIEXS-V5-FIX
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/tiexs-v5-fix.apk
+          name: TIEXS-UNIVERSAL-ALPHA
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/tiexs-universal-ai.apk
