@@ -19,6 +19,7 @@ jobs:
           PROJECT_DIR=$(dirname "$(find . -maxdepth 3 -name settings.gradle.kts -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
           cp CaptureService.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
+          cp MainActivity.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"
       - name: Set app display name
         run: |
           python3 - <<'PY'
