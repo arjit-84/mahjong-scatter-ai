@@ -12,6 +12,8 @@ import kotlin.math.max
  * coordinates. This is a first-pass color/shape heuristic, not a trained classifier.
  */
 class ScatterVisualDetector {
+    // Sparse sampling keeps the visual pass lightweight on mid-range Android phones.
+    private val sampleStep = 4
 
     data class Result(
         val count: Int,
@@ -86,9 +88,9 @@ class ScatterVisualDetector {
                             if (kotlin.math.abs(x - cx) < radiusX &&
                                 kotlin.math.abs(y - cy) < radiusY) centerOrange++
                         }
-                        x += 3
+                        x += sampleStep
                     }
-                    y += 3
+                    y += sampleStep
                 }
                 if (samples == 0) continue
 
