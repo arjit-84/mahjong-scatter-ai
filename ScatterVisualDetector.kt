@@ -34,6 +34,40 @@ class ScatterVisualDetector {
         val boardTop = (h * 0.16f).toInt()
         val boardBottom = (h * 0.68f).toInt()
 
+        // Validate that a reel board is actually present. Ordinary game backgrounds,
+        // menus and gold decorations must not be treated as a board.
+        var tileLikeCells = 0
+        val cellW = (boardRight - boardLeft) / 5
+        val cellH = (boardBottom - boardTop) / 5
+        for (row in 0 until 5) {
+            for (col in 0 until 5) {
+                val cx = boardLeft + col * cellW + cellW / 2
+                val cy = boardTop + row * cellH + cellH / 2
+                var pale = 0
+                var total = 0
+                for (dy in -12..12 step 6) {
+                    for (dx in -12..12 step 6) {
+                        val px = (cx + dx).coerceIn(0, w - 1)
+                        val py = (cy + dy).coerceIn(0, h - 1)
+                        val c = frame.getPixel(px, py)
+                        val r = Color.red(c)
+                        val g = Color.green(c)
+                        val b = Color.blue(c)
+                        if (r > 165 && g > 155 && b > 135 &&
+                            maxOf(r, g, b) - minOf(r, g, b) < 90) pale++
+                        total++
+                    }
+                }
+                if (total > 0 && pale.toFloat() / total >= 0.42f) tileLikeCells++
+            }
+        }
+
+        // No board = a confirmed zero, so the indicator can return to blue.
+        // A real board has multiple pale tile faces; background ornaments alone do not.
+        if (tileLikeCells < 7) {
+            return Result(0, 0, 0, 0f)
+        }
+
         // Scatter medallions are large: approximately one tile wide and taller than ordinary icons.
         val winW = (w * 0.215f).toInt()
         val winH = (h * 0.125f).toInt()
