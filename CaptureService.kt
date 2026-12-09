@@ -314,6 +314,7 @@ class CaptureService : Service() {
         }
         if (sameScatterCandidateFrames >= 2 && scatterCount != safeCount) {
             scatterCount = safeCount
+            ObservationHistory.record(this, safeCount)
             updateBubble("AKTIF")
         }
     }
@@ -478,7 +479,10 @@ class CaptureService : Service() {
         projection = null
 
         // Clear stale Scatter alert whenever screen capture ends.
-        scatterCount = 0
+        if (scatterCount != 0) {
+            scatterCount = 0
+            ObservationHistory.record(this, 0)
+        }
         lastScatterCandidate = -1
         sameScatterCandidateFrames = 0
         updateBubble("BERHENTI")
