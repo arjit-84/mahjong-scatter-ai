@@ -78,7 +78,7 @@ jobs:
           p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
           s = p.read_text()
           s = s.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
-          s = re.sub(r'jvmTarget\\s*=\\s*"1\\.8"', 'jvmTarget = "17"', s)
+          s = re.sub(r'jvmTarget\s*=\s*"1\.8"', 'jvmTarget = "17"', s)
           if "compileOptions {" not in s:
               s = s.replace(
                   "    defaultConfig {",
