@@ -19,6 +19,7 @@ jobs:
         run: |
           PROJECT_DIR=$(dirname "$(find . -maxdepth 3 -name settings.gradle.kts -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          cp CaptureService.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
       - name: Verify Android project
         run: |
           echo "Project: $PROJECT_DIR"
