@@ -7,6 +7,7 @@ on:
       - 'CaptureService.kt'
       - 'MainActivity.kt'
       - 'GameSystemDetector.kt'
+      - 'UniversalGameModels.kt'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -29,6 +30,7 @@ jobs:
           cp CaptureService.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
           cp MainActivity.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"
           cp GameSystemDetector.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/GameSystemDetector.kt"
+          cp UniversalGameModels.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/UniversalGameModels.kt"
 
       - name: Set app display name
         run: |
@@ -58,6 +60,7 @@ jobs:
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/GameSystemDetector.kt"
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/UniversalGameModels.kt"
 
       - name: Fix Java Kotlin Compatibility
         run: |
