@@ -1,5 +1,4 @@
-
-name: Build Mahjong AI V5 APK
+name: Build TIEX'S V5 FIX APK
 
 on:
   workflow_dispatch:
@@ -20,18 +19,35 @@ jobs:
           PROJECT_DIR=$(dirname "$(find . -maxdepth 3 -name settings.gradle.kts -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
           cp CaptureService.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
+      - name: Set app display name
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          project = Path(os.environ["PROJECT_DIR"])
+          manifest = project / "app/src/main/AndroidManifest.xml"
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          app = root.find("application")
+          if app is None:
+              raise SystemExit("Application tag tidak ditemukan")
+          app.set(android + "label", "TIEX'S V5 FIX")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print("Nama aplikasi diubah menjadi TIEX'S V5 FIX")
+          PY
       - name: Verify Android project
         run: |
           echo "Project: $PROJECT_DIR"
-                    echo "===== CAPTURE SERVICE SOURCE ====="
+          echo "===== CAPTURE SERVICE SOURCE ====="
           nl -ba "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt" | sed -n '145,160p'
           echo "===== END SOURCE ====="
           test -f "$PROJECT_DIR/app/build.gradle.kts"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
-          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"  
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/MainActivity.kt"
 
-      
-        
       - name: Fix Java Kotlin Compatibility
         run: |
           FILE="$PROJECT_DIR/app/build.gradle.kts"
@@ -77,12 +93,11 @@ jobs:
           print("Java dan Kotlin disamakan ke versi 17")
           PY
 
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-          
+
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools'
@@ -93,17 +108,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Fix CaptureService Color
         run: |
           FILE="$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/CaptureService.kt"
           sed -i 's/setBackgroundColor(0xdd17243a)/setBackgroundColor(0xdd17243a.toInt())/' "$FILE"
+
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
           gradle assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/tiexs-v5-fix.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MahjongAI-V5-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
-  
+          name: TIEXS-V5-FIX
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/tiexs-v5-fix.apk
