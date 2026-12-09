@@ -477,6 +477,12 @@ class CaptureService : Service() {
         projection?.stop()
         projection = null
 
+        // Clear stale Scatter alert whenever screen capture ends.
+        scatterCount = 0
+        lastScatterCandidate = -1
+        sameScatterCandidateFrames = 0
+        updateBubble("BERHENTI")
+
         processing.set(false)
     }
 
