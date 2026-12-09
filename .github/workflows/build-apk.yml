@@ -28,6 +28,7 @@ jobs:
 
           project = Path(os.environ["PROJECT_DIR"])
           manifest = project / "app/src/main/AndroidManifest.xml"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           tree = ET.parse(manifest)
           root = tree.getroot()
           android = "{http://schemas.android.com/apk/res/android}"
