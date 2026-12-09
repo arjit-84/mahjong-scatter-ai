@@ -151,7 +151,7 @@ class CaptureService : Service() {
             textSize = 12f
             setTextColor(0xffffffff.toInt())
             setPadding(18, 14, 18, 14)
-            setBackgroundColor(0xdd17243a.toInt()
+            setBackgroundColor(0xdd17243a.toInt())
         }
 
         val type =
