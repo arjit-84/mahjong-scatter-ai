@@ -48,6 +48,9 @@ class CaptureService : Service() {
     @Volatile private var latestRecognizedText: String = ""
     // Combined count for both approved Scatter designs; populated by the visual detector.
     @Volatile private var scatterCount: Int = 0
+    private val scatterDetector = ScatterVisualDetector()
+    @Volatile private var lastScatterCandidate = -1
+    @Volatile private var sameScatterCandidateFrames = 0
     private var orbPulse: AnimatorSet? = null
 
     private var imageThread: HandlerThread? = null
@@ -300,10 +303,19 @@ class CaptureService : Service() {
         }
     }
 
-    /** Update the combined Scatter count (dragon + glowing red). The mission text 0/3 is never used here. */
-    private fun updateScatterCount(count: Int) {
-        scatterCount = count.coerceAtLeast(0)
-        updateBubble("AKTIF")
+    /** Require two consecutive matching board reads to reduce animation flicker. */
+    private fun acceptScatterObservation(count: Int) {
+        val safeCount = count.coerceIn(0, 25)
+        if (safeCount == lastScatterCandidate) {
+            sameScatterCandidateFrames++
+        } else {
+            lastScatterCandidate = safeCount
+            sameScatterCandidateFrames = 1
+        }
+        if (sameScatterCandidateFrames >= 2 && scatterCount != safeCount) {
+            scatterCount = safeCount
+            updateBubble("AKTIF")
+        }
     }
 
     private fun updateBubble(message: String) {
@@ -415,6 +427,12 @@ class CaptureService : Service() {
                     image.width,
                     image.height
                 )
+            }
+
+            // Visual scan is restricted to the reel-board region; the header's 0/3
+            // mission indicator is outside the detector crop and cannot be counted.
+            scatterDetector.detect(bitmap)?.let { observation ->
+                acceptScatterObservation(observation.count)
             }
 
             val input = InputImage.fromBitmap(bitmap, 0)
