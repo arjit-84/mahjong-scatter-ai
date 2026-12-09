@@ -6,6 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.animation.ObjectAnimator
+import android.animation.AnimatorSet
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.View
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.Image
@@ -36,6 +42,8 @@ class CaptureService : Service() {
     private var windowManager: WindowManager? = null
     private var lastBubbleMessage: String? = null
     @Volatile private var capturePaused = false
+    @Volatile private var latestRecognizedText: String = ""
+    private var orbPulse: AnimatorSet? = null
 
     private var imageThread: HandlerThread? = null
     private var imageHandler: Handler? = null
@@ -52,7 +60,7 @@ class CaptureService : Service() {
         object : MediaProjection.Callback() {
             override fun onStop() {
                 stopCapture()
-                updateBubble("V5 • CAPTURE BERHENTI")
+                updateBubble("BERHENTI")
             }
         }
 
@@ -146,28 +154,31 @@ class CaptureService : Service() {
     private fun showBubble() {
         if (!Settings.canDrawOverlays(this) || bubble != null) return
 
-        windowManager = getSystemService(
-            WINDOW_SERVICE
-        ) as WindowManager
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
+        val size = (64 * resources.displayMetrics.density).toInt()
         bubble = TextView(this).apply {
-            text = "V5 • SIAP"
-            textSize = 12f
-            setTextColor(0xffffffff.toInt())
-            setPadding(18, 14, 18, 14)
-            setBackgroundColor(0xdd17243a.toInt())
+            text = "✦"
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            contentDescription = "TIEXS V5 siap"
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(25, 75, 115), Color.rgb(12, 27, 52))
+            ).apply {
+                shape = GradientDrawable.OVAL
+                setStroke((2 * resources.displayMetrics.density).toInt(), Color.rgb(80, 210, 245))
+            }
+            elevation = 12f
         }
 
-        val type =
-            if (Build.VERSION.SDK_INT >= 26)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else
-                WindowManager.LayoutParams.TYPE_PHONE
+        val type = if (Build.VERSION.SDK_INT >= 26)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else WindowManager.LayoutParams.TYPE_PHONE
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            type,
+            size, size, type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_SECURE,
@@ -178,7 +189,6 @@ class CaptureService : Service() {
             y = 150
         }
 
-        // Drag the floating panel; a short tap toggles OCR pause/resume.
         var downRawX = 0f
         var downRawY = 0f
         var startX = 0
@@ -199,26 +209,18 @@ class CaptureService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - downRawX
                     val dy = event.rawY - downRawY
-                    if (kotlin.math.abs(dx) > touchSlop || kotlin.math.abs(dy) > touchSlop) {
-                        dragging = true
-                    }
+                    if (kotlin.math.abs(dx) > touchSlop || kotlin.math.abs(dy) > touchSlop) dragging = true
                     if (dragging) {
                         params.x = (startX - dx.toInt()).coerceAtLeast(0)
                         params.y = (startY + dy.toInt()).coerceAtLeast(0)
-                        try {
-                            windowManager?.updateViewLayout(view, params)
-                        } catch (_: Exception) {
-                        }
+                        try { windowManager?.updateViewLayout(view, params) } catch (_: Exception) {}
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!dragging) {
                         capturePaused = !capturePaused
-                        updateBubble(
-                            if (capturePaused) "V5 • JEDA\nKetuk untuk lanjut" 
-                            else "V5 • LANJUT\nSedang membaca layar"
-                        )
+                        updateBubble(if (capturePaused) "JEDA" else "AKTIF")
                     }
                     true
                 }
@@ -229,22 +231,51 @@ class CaptureService : Service() {
 
         try {
             windowManager?.addView(bubble, params)
-        } catch (e: Exception) {
+            startOrbPulse()
+        } catch (_: Exception) {
             bubble = null
         }
     }
 
-    private fun updateBubble(message: String) {
-        // Keep the panel in its original top-right position.
-        // Ignore identical updates to prevent unnecessary redraw/flicker.
-        if (message == lastBubbleMessage) return
-        lastBubbleMessage = message
+    private fun startOrbPulse() {
+        orbPulse?.cancel()
+        val view = bubble ?: return
+        val scaleX = ObjectAnimator.ofFloat(view, View.SCALE_X, 1f, 1.09f, 1f).apply {
+            duration = 1500
+            repeatCount = ObjectAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+        }
+        val scaleY = ObjectAnimator.ofFloat(view, View.SCALE_Y, 1f, 1.09f, 1f).apply {
+            duration = 1500
+            repeatCount = ObjectAnimator.INFINITE
+            interpolator = AccelerateDecelerateInterpolator()
+        }
+        orbPulse = AnimatorSet().apply {
+            playTogether(scaleX, scaleY)
+            start()
+        }
+    }
 
-        bubble?.post {
-            bubble?.let { view ->
-                if (view.text.toString() != message) {
-                    view.text = message
-                }
+    private fun updateBubble(message: String) {
+        val view = bubble ?: return
+        view.post {
+            view.contentDescription = "TIEXS V5: $message"
+            val paused = message.contains("JEDA") || capturePaused
+            val colors = if (paused)
+                intArrayOf(Color.rgb(75, 82, 95), Color.rgb(35, 40, 50))
+            else
+                intArrayOf(Color.rgb(25, 110, 135), Color.rgb(12, 27, 52))
+            view.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+                shape = GradientDrawable.OVAL
+                setStroke((2 * resources.displayMetrics.density).toInt(),
+                    if (paused) Color.LTGRAY else Color.rgb(80, 220, 245))
+            }
+            if (paused) {
+                orbPulse?.pause()
+                view.scaleX = 1f
+                view.scaleY = 1f
+            } else {
+                if (orbPulse?.isStarted != true) startOrbPulse() else orbPulse?.resume()
             }
         }
     }
@@ -283,7 +314,7 @@ class CaptureService : Service() {
             imageHandler
         )
 
-        updateBubble("V5 • MEMBACA LAYAR")
+        updateBubble("AKTIF")
     }
 
     private fun processLatestImage(source: ImageReader) {
@@ -292,7 +323,7 @@ class CaptureService : Service() {
         val image = try {
             source.acquireLatestImage()
         } catch (e: Exception) {
-            updateBubble("V5 • CAPTURE ERROR: ${e.javaClass.simpleName}")
+            updateBubble("ERROR")
             return
         } ?: return
 
@@ -347,7 +378,7 @@ class CaptureService : Service() {
                     )
                 }
                 .addOnFailureListener { error ->
-                    updateBubble("V5 • OCR ERROR: ${error.javaClass.simpleName}")
+                    updateBubble("ERROR")
                 }
                 .addOnCompleteListener {
                     image.close()
@@ -361,7 +392,7 @@ class CaptureService : Service() {
             bitmap?.let { if (it !== paddedBitmap && !it.isRecycled) it.recycle() }
             paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
             processing.set(false)
-            updateBubble("V5 • ERROR: ${e.javaClass.simpleName}: ${e.message}")
+            updateBubble("ERROR")
         }
     }
 
