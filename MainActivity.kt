@@ -22,12 +22,12 @@ class MainActivity : Activity() {
             setPadding(32, 32, 32, 32)
         }
         box.addView(TextView(this).apply {
-            text = "MAHJONG SCATTER AI V5\nLive Screen Reader • History Lab"
+            text = "TIEX'S V5\nLive Screen Reader • OCR"
             textSize = 22f
             gravity = Gravity.CENTER
         })
         box.addView(TextView(this).apply {
-            text = "\nAplikasi ini hanya membaca teks yang tampak pada layar setelah Mama menyetujui Screen Capture Android. Tidak menekan Spin, tidak memasang taruhan, dan tidak mengakses server internal."
+            text = "\nPembaca teks layar secara langsung setelah izin Screen Capture diberikan. Pindah aplikasi untuk menguji pembacaan. Aplikasi tidak menekan tombol atau melakukan tindakan otomatis."
             textSize = 15f
         })
         box.addView(Button(this).apply {
