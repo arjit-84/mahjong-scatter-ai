@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.Image
@@ -152,7 +151,7 @@ class CaptureService : Service() {
             textSize = 12f
             setTextColor(0xffffffff.toInt())
             setPadding(18, 14, 18, 14)
-            setBackgroundColor(0xdd17243a)
+            setBackgroundColor(0xdd17243a.toInt)
         }
 
         val type =
@@ -182,10 +181,27 @@ class CaptureService : Service() {
     }
 
     private fun updateBubble(message: String) {
-        bubble?.post {
-            bubble?.text = message
+    bubble?.post {
+        bubble?.let { view ->
+            view.text = message
+
+            if (message.contains("ERROR")) {
+                view.textSize = 16f
+                view.setPadding(24, 24, 24, 24)
+                view.gravity = Gravity.CENTER
+
+                val params = view.layoutParams as WindowManager.LayoutParams
+                params.width = (resources.displayMetrics.widthPixels * 0.9f).toInt()
+                params.height = WindowManager.LayoutParams.WRAP_CONTENT
+                params.gravity = Gravity.CENTER
+                params.x = 0
+                params.y = 0
+
+                windowManager?.updateViewLayout(view, params)
+            }
         }
     }
+}
 
     private fun beginCapture() {
         showBubble()
@@ -224,91 +240,74 @@ class CaptureService : Service() {
         updateBubble("V5 • MEMBACA LAYAR")
     }
 
-    
-    
-private fun processLatestImage(source: ImageReader) {
-    if (!processing.compareAndSet(false, true)) {
-        return
-    }
-
-    var image: Image? = null
-    var bitmap: Bitmap? = null
-
-    try {
-        image = source.acquireLatestImage()
-
-        if (image == null) {
-            processing.set(false)
+    private fun processLatestImage(source: ImageReader) {
+        if (!processing.compareAndSet(false, true)) {
             return
         }
 
-        val plane = image.planes[0]
-        val buffer = plane.buffer
-        val width = image.width
-        val height = image.height
-        val rowStride = plane.rowStride
-        val pixelStride = plane.pixelStride
+        var image: Image? = null
 
-        val pixels = IntArray(width * height)
+        try {
+            image = source.acquireLatestImage()
 
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                val offset = y * rowStride + x * pixelStride
-
-                val r = buffer.get(offset).toInt() and 0xFF
-                val g = buffer.get(offset + 1).toInt() and 0xFF
-                val b = buffer.get(offset + 2).toInt() and 0xFF
-                val a = buffer.get(offset + 3).toInt() and 0xFF
-
-                pixels[y * width + x] = Color.argb(a, r, g, b)
-            }
-        }
-
-        val outputBitmap = Bitmap.createBitmap(
-            width,
-            height,
-            Bitmap.Config.ARGB_8888
-        )
-
-        bitmap = outputBitmap
-
-        outputBitmap.setPixels(
-            pixels, 0, width, 0, 0, width, height
-        )
-
-        image.close()
-        image = null
-
-        val input = InputImage.fromBitmap(outputBitmap, 0)
-
-        recognizer.process(input)
-            .addOnSuccessListener { result ->
-                val text = result.text
-                    .take(220)
-                    .ifBlank { "Belum ada teks terbaca" }
-
-                updateBubble(
-                    "V5 • MEMBACA\n" +
-                    text.replace("\n", " ").take(120)
-                )
-            }
-            .addOnFailureListener { e ->
-                updateBubble("V5 • OCR ERROR: ${e.message}")
-            }
-            .addOnCompleteListener {
-                outputBitmap.recycle()
-                bitmap = null
+            if (image == null) {
                 processing.set(false)
+                return
             }
 
-    } catch (e: Exception) {
-        image?.close()
-        bitmap?.recycle()
-        processing.set(false)
-        updateBubble("ERR: ${e.javaClass.simpleName}")
-    }
+            val plane = image.planes[0]
+val rowPadding = plane.rowStride - plane.pixelStride * image.width
+val bitmapWidth = image.width + rowPadding / plane.pixelStride
+
+val paddedBitmap = Bitmap.createBitmap(
+    bitmapWidth,
+    image.height,
+    Bitmap.Config.ARGB_8888
+)
+
+paddedBitmap.copyPixelsFromBuffer(plane.buffer)
+
+val bitmap = if (bitmapWidth == image.width) {
+    paddedBitmap
+} else {
+    Bitmap.createBitmap(
+        paddedBitmap,
+        0,
+        0,
+        image.width,
+        image.height
+    )
 }
 
+val input = InputImage.fromBitmap(bitmap, 0)
+
+            val capturedImage = image
+
+            recognizer.process(input)
+                .addOnSuccessListener { result ->
+                    val text = result.text
+                        .take(220)
+                        .ifBlank { "Belum ada teks terbaca" }
+
+                    updateBubble(
+                        "V5 • MEMBACA\n" +
+                            text.replace("\n", " ").take(120)
+                    )
+                }
+                .addOnFailureListener {
+                    updateBubble("V5 • OCR ERROR")
+                }
+                .addOnCompleteListener {
+                    capturedImage.close()
+                    processing.set(false)
+                }
+
+        } catch (e: Exception) {
+            image?.close()
+            processing.set(false)
+            updateBubble("V5 • ERROR: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
 
     private fun stopCapture() {
         virtualDisplay?.release()
