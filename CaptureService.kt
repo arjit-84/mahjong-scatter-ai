@@ -18,6 +18,8 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.TextView
 import com.google.mlkit.vision.common.InputImage
@@ -33,6 +35,7 @@ class CaptureService : Service() {
     private var bubble: TextView? = null
     private var windowManager: WindowManager? = null
     private var lastBubbleMessage: String? = null
+    @Volatile private var capturePaused = false
 
     private var imageThread: HandlerThread? = null
     private var imageHandler: Handler? = null
@@ -175,6 +178,55 @@ class CaptureService : Service() {
             y = 150
         }
 
+        // Drag the floating panel; a short tap toggles OCR pause/resume.
+        var downRawX = 0f
+        var downRawY = 0f
+        var startX = 0
+        var startY = 0
+        var dragging = false
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+
+        bubble?.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                    startX = params.x
+                    startY = params.y
+                    dragging = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downRawX
+                    val dy = event.rawY - downRawY
+                    if (kotlin.math.abs(dx) > touchSlop || kotlin.math.abs(dy) > touchSlop) {
+                        dragging = true
+                    }
+                    if (dragging) {
+                        params.x = (startX - dx.toInt()).coerceAtLeast(0)
+                        params.y = (startY + dy.toInt()).coerceAtLeast(0)
+                        try {
+                            windowManager?.updateViewLayout(view, params)
+                        } catch (_: Exception) {
+                        }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!dragging) {
+                        capturePaused = !capturePaused
+                        updateBubble(
+                            if (capturePaused) "V5 • JEDA\nKetuk untuk lanjut" 
+                            else "V5 • LANJUT\nSedang membaca layar"
+                        )
+                    }
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> true
+                else -> true
+            }
+        }
+
         try {
             windowManager?.addView(bubble, params)
         } catch (e: Exception) {
@@ -243,6 +295,11 @@ class CaptureService : Service() {
             updateBubble("V5 • CAPTURE ERROR: ${e.javaClass.simpleName}")
             return
         } ?: return
+
+        if (capturePaused) {
+            image.close()
+            return
+        }
 
         if (!processing.compareAndSet(false, true)) {
             image.close()
