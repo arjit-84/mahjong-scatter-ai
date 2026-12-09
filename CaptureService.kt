@@ -368,14 +368,8 @@ class CaptureService : Service() {
 
             recognizer.process(input)
                 .addOnSuccessListener { result ->
-                    val text = result.text
-                        .take(220)
-                        .ifBlank { "Belum ada teks terbaca" }
-
-                    updateBubble(
-                        "V5 • MEMBACA\\n" +
-                            text.replace("\\n", " ").take(120)
-                    )
+                    // Keep OCR output internal; never print recognized text on the floating orb.
+                    latestRecognizedText = result.text.take(1000)
                 }
                 .addOnFailureListener { error ->
                     updateBubble("ERROR")
