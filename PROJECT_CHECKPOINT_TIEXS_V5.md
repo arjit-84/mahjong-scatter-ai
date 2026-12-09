@@ -1,0 +1,52 @@
+# TIEX'S V5 — Project Checkpoint
+
+Last updated: 2026-12-10
+
+## Project goal
+Build an Android screen-reading app that detects visible Scatter symbols. It must not spin, place bets, or claim to predict RNG outcomes.
+
+## Scatter definition agreed with user
+- One class named SCATTER combines two visual designs:
+  1. Red/orange glowing character symbol.
+  2. Black dragon curled around a gold center.
+- Main visual cue: round/medallion-like base with characteristic ornament and central design.
+- Color is supporting evidence only, never the sole trigger.
+- NON_SCATTER examples include ordinary mahjong tiles, WILD bowl, yellow-highlighted ordinary tiles, and decorative dragons/background ornaments.
+- Floating bubble 1 should turn yellow only when at least 3 sufficiently confident Scatter detections are present; otherwise blue. Reset stale alert when board disappears or capture stops.
+- History belongs inside the APK, not as a floating bubble. Other planned bubbles: ON/OFF, Saran Pola, Atur Speed.
+
+## Repository
+- GitHub: https://github.com/arjit-84/mahjong-scatter-ai
+- Branch: main
+- Main Android files: CaptureService.kt, MainActivity.kt, GameSystemDetector.kt, UniversalGameModels.kt, ScatterVisualDetector.kt
+- Build workflow: .github/workflows/build-apk.yml
+- Workflow artifact name: TIEXS-UNIVERSAL-ALPHA
+
+## Current implementation status
+- Android screen capture uses MediaProjection and ML Kit OCR.
+- ScatterVisualDetector.kt is currently a hand-written color/size/ornament heuristic, NOT a trained AI model.
+- CaptureService.kt uses two consecutive matching observations before changing the Scatter count.
+- Latest code changes in the conversation attempted board-presence reset and clearing stale Scatter alert when capture stops. These changes must be built and tested on device; do not claim they solve false positives until verified.
+- The detector previously produced false positives because it relies too heavily on color ratios.
+- User reported the bubble could remain yellow while ChatGPT was on screen. This must be treated as an unresolved bug until tested with a newer build.
+
+## Dataset / model training status
+- User supplied 9 gameplay screenshots in the conversation on 2026-12-10.
+- Initial manually cropped dataset and a YOLO-format draft/training starter ZIP were generated in the conversation workspace. They are NOT yet committed to this GitHub repository.
+- Current labels are draft/manual and must be visually reviewed.
+- No trained model exists yet. No AI weights have been validated or integrated into Android.
+- Training requires more diverse positive Scatter examples and hard negatives, independent train/validation split, training, false-positive/false-negative review, export (e.g. ONNX/TFLite), and Android integration.
+- Do not report training success or model accuracy until an actual training run and independent evaluation are completed.
+
+## Next steps
+1. Review all 9 screenshots and correct object bounding boxes/labels.
+2. Create a proper independent validation set; do not use the same images for both train and validation.
+3. Add varied screenshots, especially both Scatter designs at different positions/scales/animation states and hard negatives (WILD, yellow tiles, decorative dragons, ordinary tiles).
+4. Train a small object detector (e.g. YOLO nano) in an environment with the required framework, pretrained weights, and GPU if available.
+5. Evaluate precision/recall and inspect false positives. Prefer high precision for the bubble alert.
+6. Export the reviewed model and integrate it into the Android project.
+7. Build APK through GitHub Actions, install, and test on game screen and non-game screens (including ChatGPT).
+8. Only then replace the current APK.
+
+## Important working rule
+Keep this checkpoint updated when project decisions, commits, build results, or test results change. Never claim a build, training run, or device test succeeded unless the tool/device result confirms it.
