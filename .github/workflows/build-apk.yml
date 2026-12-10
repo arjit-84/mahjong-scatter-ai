@@ -12,7 +12,9 @@ on:
       - 'ScatterMotionTracker.kt'
       - 'ScatterCaptureChip.kt'
       - 'SymbolReelPatternDetector.kt'
-      - 'ObservationHistory.kt'\n      - 'ActiveLearningStore.kt'
+      - 'ObservationHistory.kt'
+      - 'ActiveLearningStore.kt'
+      - 'tiexs_launcher.xml'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -40,7 +42,10 @@ jobs:
           cp ScatterMotionTracker.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterMotionTracker.kt"
           cp ScatterCaptureChip.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterCaptureChip.kt"
           cp SymbolReelPatternDetector.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/SymbolReelPatternDetector.kt"
-          cp ObservationHistory.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ObservationHistory.kt"\n          cp ActiveLearningStore.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ActiveLearningStore.kt"
+          cp ObservationHistory.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ObservationHistory.kt"
+          cp ActiveLearningStore.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ActiveLearningStore.kt"
+          mkdir -p "$PROJECT_DIR/app/src/main/res/drawable"
+          cp tiexs_launcher.xml "$PROJECT_DIR/app/src/main/res/drawable/tiexs_launcher.xml"
 
       - name: Set app display name
         run: |
@@ -59,6 +64,7 @@ jobs:
           if app is None:
               raise SystemExit("Application tag tidak ditemukan")
           app.set(android + "label", "TIEXS UNIVERSAL AI")
+          app.set(android + "icon", "@drawable/tiexs_launcher")
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           print("Nama aplikasi diubah menjadi TIEXS UNIVERSAL AI")
           PY
@@ -75,7 +81,9 @@ jobs:
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterMotionTracker.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterCaptureChip.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/SymbolReelPatternDetector.kt"
-          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ObservationHistory.kt"\n          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ActiveLearningStore.kt"
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ObservationHistory.kt"
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ActiveLearningStore.kt"
+          test -f "$PROJECT_DIR/app/src/main/res/drawable/tiexs_launcher.xml"
 
       - name: Fix Java Kotlin Compatibility
         run: |
