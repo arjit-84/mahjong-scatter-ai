@@ -47,6 +47,7 @@ class CaptureService : Service() {
     private var selectedSpeed = "NORMAL"
     @Volatile private var capturePaused = false
     @Volatile private var latestRecognizedText: String = ""
+    @Volatile private var latestLearningFrame: Bitmap? = null
     // Combined count for both approved Scatter designs; populated by the visual detector.
     @Volatile private var scatterCount: Int = 0
     private val scatterCaptureChip = ScatterCaptureChip()
@@ -197,16 +198,7 @@ class CaptureService : Service() {
             updateBubble(if (capturePaused) "JEDA" else "AKTIF")
         }
         addDraggableBubble(patternBubble!!, 230) {
-            AlertDialog.Builder(this)
-                .setTitle("TIEX'S • SARAN POLA")
-                .setMessage(
-                    if (latestRecognizedText.isBlank())
-                        "Belum ada data layar yang cukup untuk dianalisis. Mulai pembacaan layar terlebih dahulu."
-                    else
-                        "Data layar sudah terbaca, tetapi mesin analisis pola belum aktif. TIEX'S tidak akan mengarang prediksi."
-                )
-                .setPositiveButton("OK", null)
-                .show()
+            showLearningQuestion()
         }
         addDraggableBubble(speedBubble!!, 310) {
             val options = arrayOf("SLOW", "NORMAL", "TURBO")
@@ -225,6 +217,60 @@ class CaptureService : Service() {
                 .show()
         }
         startOrbPulse()
+    }
+
+    private fun showLearningQuestion() {
+        val frame = latestLearningFrame?.let {
+            try { it.copy(Bitmap.Config.ARGB_8888, false) } catch (_: Exception) { null }
+        }
+        if (frame == null) {
+            AlertDialog.Builder(this)
+                .setTitle("TIEX'S • BELAJAR")
+                .setMessage("TIEX'S belum menyimpan contoh gambar layar. Mulai pembacaan layar dan tunggu area game terdeteksi.")
+                .setPositiveButton("MENGERTI", null)
+                .show()
+            return
+        }
+        val choices = if (visualProfile.id == GameVisualProfile.STARLIGHT_PRINCESS_PACHI.id) {
+            arrayOf("Scatter putri kecil di dalam reel", "Putri besar di banner (abaikan)", "Simbol biasa, bukan Scatter", "Belum yakin")
+        } else {
+            arrayOf("Scatter emas", "Scatter hitam", "Simbol biasa, bukan Scatter", "Belum yakin")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("TIEX'S BERTANYA • AJARI AKU")
+            .setMessage("Apa yang terlihat pada contoh gambar terakhir? Pilihan Mama akan direkam bersama gambar dan waktu.")
+            .setItems(choices) { _, which ->
+                val answer = choices[which]
+                try {
+                    ActiveLearningStore.record(this, visualProfile.id, answer, frame)
+                    android.widget.Toast.makeText(this, "Jawaban dan contoh gambar berhasil direkam TIEX'S.", android.widget.Toast.LENGTH_LONG).show()
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(this, "Belum berhasil menyimpan jawaban. Coba lagi.", android.widget.Toast.LENGTH_LONG).show()
+                } finally {
+                    if (!frame.isRecycled) frame.recycle()
+                }
+            }
+            .setOnCancelListener { if (!frame.isRecycled) frame.recycle() }
+            .setNegativeButton("BATAL") { _, _ -> if (!frame.isRecycled) frame.recycle() }
+            .show()
+    }
+
+    private fun rememberLearningFrame(source: Bitmap) {
+        try {
+            val targetWidth = 480
+            val scale = minOf(1f, targetWidth.toFloat() / source.width.toFloat())
+            val sample = Bitmap.createScaledBitmap(
+                source,
+                (source.width * scale).toInt().coerceAtLeast(1),
+                (source.height * scale).toInt().coerceAtLeast(1),
+                true
+            )
+            val previous = latestLearningFrame
+            latestLearningFrame = sample
+            if (previous != null && !previous.isRecycled) previous.recycle()
+        } catch (_: Exception) {
+            // Learning sample is optional; never interrupt visual detection.
+        }
     }
 
     private fun createRoundBubble(symbol: String, description: String, color: Int): TextView {
@@ -470,6 +516,7 @@ class CaptureService : Service() {
 
             // The detector works on every accepted latest frame.
             scatterCaptureChip.process(bitmap!!, visualProfile)?.let { chipResult ->
+                rememberLearningFrame(bitmap!!)
                 val observation = chipResult.detection
                 acceptScatterObservation(observation.count)
                 if (chipResult.motion.enteredTracks.isNotEmpty()) {
@@ -575,6 +622,8 @@ class CaptureService : Service() {
         lastScatterCandidate = -1
         sameScatterCandidateFrames = 0
         scatterCaptureChip.reset()
+        latestLearningFrame?.let { if (!it.isRecycled) it.recycle() }
+        latestLearningFrame = null
         patternBubble?.post {
             patternBubble?.text = "✧"
             patternBubble?.contentDescription = "TIEX'S SARAN POLA"
@@ -603,6 +652,8 @@ class CaptureService : Service() {
         orbPulse?.cancel()
         orbPulse = null
         recognizer.close()
+        latestLearningFrame?.let { if (!it.isRecycled) it.recycle() }
+        latestLearningFrame = null
 
         super.onDestroy()
     }
