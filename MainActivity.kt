@@ -85,13 +85,15 @@ class MainActivity : Activity() {
                 setStroke(dp(1), Color.rgb(56, 105, 157))
             }
         }
-        val butterfly = TextView(this).apply {
-            text = "🦋"
-            textSize = 43f
+        val emblem = TextView(this).apply {
+            text = "⟡"
+            textSize = 62f
             gravity = Gravity.CENTER
+            setTextColor(gold)
+            setShadowLayer(dp(14).toFloat(), 0f, 0f, cyan)
             setPadding(0, 0, 0, dp(7))
         }
-        hero.addView(butterfly)
+        hero.addView(emblem)
         hero.addView(label("LEBIH CERDAS. TERUS BELAJAR.", 11f, cyan, true).apply {
             gravity = Gravity.CENTER
         })
