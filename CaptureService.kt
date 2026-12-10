@@ -348,7 +348,10 @@ class CaptureService : Service() {
             lastScatterCandidate = safeCount
             sameScatterCandidateFrames = 1
         }
-        if (sameScatterCandidateFrames >= 2 && scatterCount != safeCount) {
+        // High-alert state needs stronger temporal confirmation than ordinary counts.
+        // A transient heuristic false positive must never turn the primary orb yellow.
+        val requiredFrames = if (safeCount >= 3) 4 else 2
+        if (sameScatterCandidateFrames >= requiredFrames && scatterCount != safeCount) {
             scatterCount = safeCount
             ObservationHistory.record(this, safeCount)
             updateBubble("AKTIF")
