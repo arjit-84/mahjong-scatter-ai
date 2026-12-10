@@ -9,6 +9,45 @@ import kotlin.math.max
  * Size-and-ornament candidate detector calibrated from the user's portrait game capture.
  * This remains a heuristic (not a trained image classifier); uncertain candidates fail closed.
  */
+/**
+ * Normalized reel-board region for a game profile.
+ * Coordinates are fractions of the full captured frame, not fixed pixels.
+ */
+data class GameVisualProfile(
+    val id: String,
+    val boardLeft: Float,
+    val boardTop: Float,
+    val boardRight: Float,
+    val boardBottom: Float
+) {
+    init {
+        require(id.isNotBlank())
+        require(boardLeft in 0f..1f && boardTop in 0f..1f)
+        require(boardRight in 0f..1f && boardBottom in 0f..1f)
+        require(boardRight > boardLeft && boardBottom > boardTop)
+    }
+
+    companion object {
+        // Legacy profile retained for the original portrait-board calibration.
+        val LEGACY = GameVisualProfile(
+            id = "legacy_portrait",
+            boardLeft = 0.055f,
+            boardTop = 0.16f,
+            boardRight = 0.945f,
+            boardBottom = 0.68f
+        )
+
+        // Reel grid only. The animated princess banner above the board is excluded.
+        val STARLIGHT_PRINCESS_PACHI = GameVisualProfile(
+            id = "starlight_princess_pachi",
+            boardLeft = 0.02f,
+            boardTop = 0.22f,
+            boardRight = 0.98f,
+            boardBottom = 0.67f
+        )
+    }
+}
+
 class ScatterVisualDetector {
     data class Result(
         val count: Int,
@@ -22,17 +61,17 @@ class ScatterVisualDetector {
         val dragon: Boolean, val score: Float
     )
 
-    fun detect(frame: Bitmap): Result? {
+    fun detect(frame: Bitmap, profile: GameVisualProfile = GameVisualProfile.LEGACY): Result? {
         val w = frame.width
         val h = frame.height
         if (w < 300 || h < 600) return null
 
-        // The supplied game capture places the reel board approximately between 16% and 68% height.
-        // Exclude multiplier/header, side decorations, win panel and spin controls.
-        val boardLeft = (w * 0.055f).toInt()
-        val boardRight = (w * 0.945f).toInt()
-        val boardTop = (h * 0.16f).toInt()
-        val boardBottom = (h * 0.68f).toInt()
+        // Each game profile supplies a normalized board-only region.
+        // For Starlight Princess this deliberately excludes the animated princess banner.
+        val boardLeft = (w * profile.boardLeft).toInt().coerceIn(0, w - 1)
+        val boardRight = (w * profile.boardRight).toInt().coerceIn(boardLeft + 1, w)
+        val boardTop = (h * profile.boardTop).toInt().coerceIn(0, h - 1)
+        val boardBottom = (h * profile.boardBottom).toInt().coerceIn(boardTop + 1, h)
 
         // Validate that a reel board is actually present. Ordinary game backgrounds,
         // menus and gold decorations must not be treated as a board.
