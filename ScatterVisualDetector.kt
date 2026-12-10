@@ -43,12 +43,23 @@ data class GameVisualProfile(
     }
 }
 
+data class ScatterDetectionBox(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float
+) {
+    val centerX: Float get() = (left + right) / 2f
+    val centerY: Float get() = (top + bottom) / 2f
+}
+
 class ScatterVisualDetector {
     data class Result(
         val count: Int,
         val dragonCount: Int,
         val orangeCount: Int,
-        val boardConfidence: Float
+        val boardConfidence: Float,
+        val boxes: List<ScatterDetectionBox>
     )
 
     private data class Candidate(
@@ -107,7 +118,7 @@ class ScatterVisualDetector {
             }
         }
 
-        if (tileLikeCells < 7) return Result(0, 0, 0, 0f)
+        if (tileLikeCells < 7) return Result(0, 0, 0, 0f, emptyList())
 
         // Approximate one medallion footprint. Start half a window above the reel
         // boundary so a Scatter entering from the top can be considered while clipped
@@ -191,11 +202,21 @@ class ScatterVisualDetector {
         val confidence = if (windowsChecked == 0) 0f else
             (selected.size.coerceAtMost(3) / 3f).coerceIn(0f, 1f)
 
+        val boxes = selected.map { candidate ->
+            ScatterDetectionBox(
+                left = candidate.left.toFloat() / w,
+                top = candidate.top.toFloat() / h,
+                right = candidate.right.toFloat() / w,
+                bottom = candidate.bottom.toFloat() / h
+            )
+        }
+
         return Result(
             count = selected.size.coerceAtMost(15),
             dragonCount = dragonCount,
             orangeCount = orangeCount,
-            boardConfidence = confidence
+            boardConfidence = confidence,
+            boxes = boxes
         )
     }
 
