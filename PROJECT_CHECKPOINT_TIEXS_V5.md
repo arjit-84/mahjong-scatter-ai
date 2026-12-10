@@ -108,3 +108,19 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - Updated GitHub Actions path filters, source-copy step, and file verification to include `ScatterCaptureChip.kt`.
 - Commits: module `ed65959b4430490be26f077297361e63979a497a`; service integration `6b886530af394b8e0cef62edd411ccb58cbc94c2`; workflow `2e102bdfe6ac1bb9c3f319f02a8894c0b69701c4`.
 - TSCC currently wraps the existing heuristic detector and tracker. It is an architecture scaffold, NOT a trained YOLO chip. Build and device validation are still required.
+
+
+## Separate game profiles from user video captures — 2026-12-10
+- User clarified that the two supplied MP4s are different games: video 1 is Mahjong; video 2 is Princess.
+- Keep their capture frames, labels, validation splits, and visual profiles separate. Do not mix training examples or assume the same Scatter definition across games.
+- Princess profile: user identifies the in-reel Scatter as the princess holding a staff inside a round-based symbol frame. Ignore the large animated princess outside/above the reel grid. This is a user-provided labeling rule; exact boxes still require frame-by-frame visual review.
+- Mahjong profile: video 1 is Mahjong, but its exact Scatter visual definition has not yet been confirmed. Do not label Mahjong positives by borrowing the Princess rule.
+- Two video frame archives have been prepared in the conversation workspace; they are not yet committed as reviewed YOLO training data. Extraction alone does not make them labeled or training-ready.
+- No YOLO training has been run. The current Android detector remains a heuristic.
+
+## Latest Android build verification — 2026-12-10
+- GitHub Actions run #60 (Build TIEXS Universal AI, run ID 48496461235) completed with conclusion SUCCESS.
+- Gradle assembleDebug, project verification, and artifact upload all succeeded.
+- Artifact: TIEXS-UNIVERSAL-ALPHA (22,834,242 bytes), not expired at time of check.
+- Run URL: https://github.com/arjit-84/mahjong-scatter-ai/actions/runs/48496461235
+- This verifies compilation and APK packaging only. It does not validate detection accuracy, YOLO training, or on-device behavior.
