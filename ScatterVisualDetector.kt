@@ -72,8 +72,8 @@ data class ScatterDetectionBox(
 class ScatterVisualDetector {
     data class Result(
         val count: Int,
-        val dragonCount: Int,
-        val orangeCount: Int,
+        val blackScatterCount: Int,
+        val goldScatterCount: Int,
         val boardConfidence: Float,
         val boxes: List<ScatterDetectionBox>
     )
@@ -83,7 +83,7 @@ class ScatterVisualDetector {
         val top: Int,
         val right: Int,
         val bottom: Int,
-        val dragon: Boolean,
+        val blackScatter: Boolean,
         val score: Float
     ) {
         val area: Long
@@ -176,7 +176,7 @@ class ScatterVisualDetector {
                                 top = clippedTop,
                                 right = x + winW,
                                 bottom = clippedBottom,
-                                dragon = dragonMatch &&
+                                blackScatter = dragonMatch &&
                                     (!orangeMatch || stats.darkRatio > stats.orangeRatio),
                                 score = max(
                                     stats.orangeRatio + stats.goldRatio,
@@ -214,8 +214,8 @@ class ScatterVisualDetector {
             if (!overlapsSameObject) selected.add(candidate)
         }
 
-        val dragonCount = selected.count { it.dragon }
-        val orangeCount = selected.size - dragonCount
+        val blackScatterCount = selected.count { it.blackScatter }
+        val goldScatterCount = selected.size - blackScatterCount
         val confidence = if (windowsChecked == 0) 0f else
             (selected.size.coerceAtMost(3) / 3f).coerceIn(0f, 1f)
 
@@ -230,8 +230,8 @@ class ScatterVisualDetector {
 
         return Result(
             count = selected.size.coerceAtMost(15),
-            dragonCount = dragonCount,
-            orangeCount = orangeCount,
+            blackScatterCount = blackScatterCount,
+            goldScatterCount = goldScatterCount,
             boardConfidence = confidence,
             boxes = boxes
         )
