@@ -37,3 +37,8 @@ Collect more screenshots from this same game, including:
 4. screenshots from a separate play session to reduce near-duplicate leakage between train and validation.
 
 Do not split near-identical consecutive screenshots randomly across train and validation. Keep session identity in the dataset manifest and split by session.
+## Critical hard-negative rule: animated/banner princess
+- Ignore the large red-haired princess character in the game header/banner, including animation or movement. It is decorative UI artwork, not a reel Scatter.
+- Only detect the small reel symbol: the framed princess portrait displayed inside the reel grid with the SCATTER label.
+- The visual detector must restrict its search to the reel playfield and exclude the header/banner region from Scatter detections.
+- Add screenshots where the large banner princess changes pose or moves while no reel Scatter is present as hard-negative examples. This prevents confusing the animated banner artwork with the actual Scatter symbol.
