@@ -54,6 +54,21 @@ class CaptureService : Service() {
     @Volatile private var lastScatterCandidate = -1
     @Volatile private var sameScatterCandidateFrames = 0
     private var orbPulse: AnimatorSet? = null
+    private val resetEntryIndicator = Runnable {
+        patternBubble?.apply {
+            text = "✧"
+            textSize = 27f
+            setTextColor(Color.WHITE)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(35, 65, 115), Color.rgb(12, 27, 52))
+            ).apply {
+                shape = GradientDrawable.OVAL
+                setStroke((2 * resources.displayMetrics.density).toInt(), Color.rgb(80, 210, 245))
+            }
+            contentDescription = "TIEX'S SARAN POLA"
+        }
+    }
 
     private var imageThread: HandlerThread? = null
     private var imageHandler: Handler? = null
@@ -458,9 +473,22 @@ class CaptureService : Service() {
                 if (chipResult.motion.enteredTracks.isNotEmpty()) {
                     // Entry is an observed visual event, not a prediction.
                     patternBubble?.post {
-                        patternBubble?.text = "＋"
-                        patternBubble?.contentDescription =
-                            "TIEX'S: Scatter baru mulai terdeteksi di area reel"
+                        patternBubble?.apply {
+                            text = "＋"
+                            textSize = 36f
+                            setTextColor(Color.BLACK)
+                            background = GradientDrawable(
+                                GradientDrawable.Orientation.TL_BR,
+                                intArrayOf(Color.rgb(255, 245, 0), Color.rgb(255, 170, 0))
+                            ).apply {
+                                shape = GradientDrawable.OVAL
+                                setStroke((3 * resources.displayMetrics.density).toInt(), Color.WHITE)
+                            }
+                            contentDescription =
+                                "TIEX'S: Scatter baru mulai terdeteksi di area reel"
+                            removeCallbacks(resetEntryIndicator)
+                            postDelayed(resetEntryIndicator, 1800L)
+                        }
                     }
                 }
             } ?: run {
