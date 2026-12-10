@@ -447,7 +447,21 @@ class CaptureService : Service() {
                             "TIEX'S: Scatter baru mulai terdeteksi di area reel"
                     }
                 }
-            } ?: scatterMotionTracker.reset()
+            } ?: run {
+                // Unknown/non-game screen is not a valid zero-Scatter observation.
+                scatterMotionTracker.reset()
+                lastScatterCandidate = -1
+                sameScatterCandidateFrames = 0
+                if (scatterCount != 0) {
+                    scatterCount = 0
+                    ObservationHistory.record(this, 0)
+                    updateBubble("LAYAR TIDAK TERDETEKSI")
+                }
+                patternBubble?.post {
+                    patternBubble?.text = "✧"
+                    patternBubble?.contentDescription = "TIEX'S: menunggu area reel terdeteksi"
+                }
+            }
 
             // OCR is secondary: throttle it and never hold the frame-processing gate.
             val now = SystemClock.elapsedRealtime()
