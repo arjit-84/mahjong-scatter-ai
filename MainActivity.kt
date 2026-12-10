@@ -3,6 +3,7 @@ package com.tiexs.mahjongv5
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -10,6 +11,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -92,10 +94,91 @@ class MainActivity : Activity() {
             }
         })
         box.addView(Button(this).apply {
+            text = "TIEX'S BELAJAR • KOREKSI AI"
+            setOnClickListener { showLearningQueue() }
+        })
+        box.addView(TextView(this).apply {
+            text = "Contoh gambar disimpan lokal di perangkat. Hanya label yang Mama konfirmasi yang menjadi data pembelajaran."
+            textSize = 12f
+            setPadding(4, 4, 4, 10)
+        })
+        box.addView(Button(this).apply {
             text = "HENTIKAN FLOATING"
             setOnClickListener { stopService(Intent(this@MainActivity, CaptureService::class.java)) }
         })
         setContentView(box)
+    }
+
+    private fun showLearningQueue() {
+        val pending = ActiveLearningStore.pending(this)
+        if (pending.isEmpty()) {
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("TIEX'S • BELAJAR")
+                .setMessage("Belum ada gambar kandidat yang menunggu koreksi.\n\n" +
+                    ActiveLearningStore.summary(this))
+                .setPositiveButton("TUTUP", null)
+                .show()
+            return
+        }
+        showLearningSample(pending, 0)
+    }
+
+    private fun showLearningSample(
+        pending: List<ActiveLearningStore.Sample>,
+        index: Int
+    ) {
+        if (index >= pending.size) {
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("KOREKSI SELESAI")
+                .setMessage(ActiveLearningStore.summary(this))
+                .setPositiveButton("SELESAI", null)
+                .show()
+            return
+        }
+        val sample = pending[index]
+        val image = ImageView(this).apply {
+            val bitmap = BitmapFactory.decodeFile(ActiveLearningStore.imageFile(this@MainActivity, sample).absolutePath)
+            setImageBitmap(bitmap)
+            adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(12, 12, 12, 12)
+            maxHeight = (resources.displayMetrics.heightPixels * 0.42f).toInt()
+        }
+        val details = TextView(this).apply {
+            text = "Contoh ${index + 1} dari ${pending.size}\nProfil: ${sample.profileId}\n\nApakah kandidat gambar ini benar-benar Scatter?"
+            textSize = 15f
+            setPadding(18, 8, 18, 12)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(image)
+            addView(details)
+        }
+        val dialog = AlertDialog.Builder(this@MainActivity)
+            .setTitle("TIEX'S • MINTA KOREKSI")
+            .setView(content)
+            .setPositiveButton("SCATTER", null)
+            .setNegativeButton("BUKAN", null)
+            .setNeutralButton("BELUM YAKIN", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                ActiveLearningStore.label(this, sample.id, "SCATTER")
+                dialog.dismiss()
+                showLearningSample(pending, index + 1)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+                ActiveLearningStore.label(this, sample.id, "NOT_SCATTER")
+                dialog.dismiss()
+                showLearningSample(pending, index + 1)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                ActiveLearningStore.label(this, sample.id, "UNSURE")
+                dialog.dismiss()
+                showLearningSample(pending, index + 1)
+            }
+        }
+        dialog.show()
     }
 
     private fun showProfilePicker() {
