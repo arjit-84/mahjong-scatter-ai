@@ -408,7 +408,6 @@ class CaptureService : Service() {
         }
 
         var bitmap: Bitmap? = null
-        var ocrBitmap: Bitmap? = null
         var ocrClaimed = false
 
         try {
@@ -447,30 +446,33 @@ class CaptureService : Service() {
             ) {
                 ocrClaimed = true
                 lastOcrStartedAtMs = now
-                ocrBitmap = bitmap
-                bitmap = null // OCR callback now owns this bitmap.
-                val imageForOcr = InputImage.fromBitmap(ocrBitmap!!, 0)
-                recognizer.process(imageForOcr)
-                    .addOnSuccessListener { result ->
-                        latestRecognizedText = result.text.take(1000)
-                        val normalizedText = result.text.uppercase()
-                        if (normalizedText.contains("STARLIGHT") &&
-                            normalizedText.contains("PRINCESS")
-                        ) {
-                            visualProfile = GameVisualProfile.STARLIGHT_PRINCESS_PACHI
+                val bitmapForOcr = bitmap!!
+                bitmap = null // OCR callback now owns this immutable local reference.
+                try {
+                    val imageForOcr = InputImage.fromBitmap(bitmapForOcr, 0)
+                    recognizer.process(imageForOcr)
+                        .addOnSuccessListener { result ->
+                            latestRecognizedText = result.text.take(1000)
+                            val normalizedText = result.text.uppercase()
+                            if (normalizedText.contains("STARLIGHT") &&
+                                normalizedText.contains("PRINCESS")
+                            ) {
+                                visualProfile = GameVisualProfile.STARLIGHT_PRINCESS_PACHI
+                            }
                         }
-                    }
-                    .addOnFailureListener {
-                        // OCR failure must not interrupt visual detection.
-                    }
-                    .addOnCompleteListener {
-                        ocrBitmap?.let { owned ->
-                            if (!owned.isRecycled) owned.recycle()
+                        .addOnFailureListener {
+                            // OCR failure must not interrupt visual detection.
                         }
-                        ocrBitmap = null
-                        ocrProcessing.set(false)
-                    }
-                ocrClaimed = false // Completion listener owns releasing the OCR gate.
+                        .addOnCompleteListener {
+                            if (!bitmapForOcr.isRecycled) bitmapForOcr.recycle()
+                            ocrProcessing.set(false)
+                        }
+                    ocrClaimed = false // Completion listener owns the OCR gate.
+                } catch (error: Exception) {
+                    if (!bitmapForOcr.isRecycled) bitmapForOcr.recycle()
+                    ocrProcessing.set(false)
+                    throw error
+                }
             }
         } catch (_: Exception) {
             updateBubble("ERROR")
@@ -478,7 +480,6 @@ class CaptureService : Service() {
             try { image.close() } catch (_: Exception) {}
             bitmap?.let { if (!it.isRecycled) it.recycle() }
             if (ocrClaimed) {
-                ocrBitmap?.let { if (!it.isRecycled) it.recycle() }
                 ocrProcessing.set(false)
             }
             processing.set(false)
