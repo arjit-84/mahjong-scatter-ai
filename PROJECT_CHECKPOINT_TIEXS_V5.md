@@ -138,3 +138,15 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - Updated `CaptureService.kt`: a count of 3 or more now requires four consecutive matching visual observations before changing the primary orb to yellow; counts below 3 retain the two-frame update behavior.
 - Commit: 870942e59fd28151277e4056fba5339f3ed83650.
 - This is a temporal false-alert mitigation only. The upstream detector is still a color/ornament heuristic, not trained YOLO; a persistent visual false positive can still pass the gate. CI build and on-device retest are required before claiming the issue is fixed.
+
+
+## Active Learning v1 scaffold — 2026-12-11
+- Created branch `feature/active-learning-v1`; work is isolated from `main`.
+- Added `ActiveLearningStore.kt`: local-only candidate crop storage, profile metadata, pending/reviewed labels, and a 150-sample cap.
+- Added MainActivity controls for reviewing candidate crops and explicitly opting in/out of candidate collection. Collection is OFF by default.
+- Integrated opt-in collection into `CaptureService.kt`: at most one candidate crop is captured per 3 seconds while a detected candidate exists. Only the detected candidate crop is saved; no full-screen frame is retained by this feature.
+- Added the new source file to the GitHub Actions Android build workflow.
+- User review labels: SCATTER, NOT_SCATTER, UNSURE. Only confirmed labels are suitable for future dataset export; UNSURE remains excluded from training.
+- Important limitations: this v1 is a local human-in-the-loop data collection and review scaffold. It does NOT train a model, update YOLO weights, or improve detection automatically. Candidate regions originate from the existing heuristic detector, so false positives and missed symbols remain possible. The app has not yet been built or tested on-device after these changes.
+- Privacy note: collection requires explicit opt-in in the app and stores cropped candidate images locally. User can disable future collection; a delete/export management screen is not yet implemented.
+- Next: run CI build on this branch, fix any compile issues, test on device, then add reviewed dataset export and a separate training/validation pipeline. Do not merge to main or describe this as trained AI until verified.
