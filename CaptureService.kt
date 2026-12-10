@@ -50,6 +50,7 @@ class CaptureService : Service() {
     // Combined count for both approved Scatter designs; populated by the visual detector.
     @Volatile private var scatterCount: Int = 0
     private val scatterDetector = ScatterVisualDetector()
+    @Volatile private var visualProfile = GameVisualProfile.LEGACY
     @Volatile private var lastScatterCandidate = -1
     @Volatile private var sameScatterCandidateFrames = 0
     private var orbPulse: AnimatorSet? = null
@@ -435,7 +436,7 @@ class CaptureService : Service() {
             }
 
             // The detector works on every accepted latest frame.
-            scatterDetector.detect(bitmap!!)?.let { observation ->
+            scatterDetector.detect(bitmap!!, visualProfile)?.let { observation ->
                 acceptScatterObservation(observation.count)
             }
 
@@ -452,6 +453,12 @@ class CaptureService : Service() {
                 recognizer.process(imageForOcr)
                     .addOnSuccessListener { result ->
                         latestRecognizedText = result.text.take(1000)
+                        val normalizedText = result.text.uppercase()
+                        if (normalizedText.contains("STARLIGHT") &&
+                            normalizedText.contains("PRINCESS")
+                        ) {
+                            visualProfile = GameVisualProfile.STARLIGHT_PRINCESS_PACHI
+                        }
                     }
                     .addOnFailureListener {
                         // OCR failure must not interrupt visual detection.
