@@ -142,8 +142,8 @@ class ScatterVisualDetector {
         // to the reel area. Pixels from the animated banner are never sampled.
         val winW = (w * 0.215f).toInt().coerceAtLeast(24)
         val winH = (h * 0.125f).toInt().coerceAtLeast(24)
-        val stepX = max(8, winW / 4)
-        val stepY = max(8, winH / 4)
+        val stepX = max(8, winW / 5) // denser horizontal scan for early/partial symbols
+        val stepY = max(8, winH / 5) // denser vertical scan
         val candidates = ArrayList<Candidate>()
         var windowsChecked = 0
 
@@ -152,7 +152,7 @@ class ScatterVisualDetector {
             val clippedTop = y.coerceAtLeast(boardTop)
             val clippedBottom = (y + winH).coerceAtMost(boardBottom)
             val visibleHeight = clippedBottom - clippedTop
-            val enoughVisible = visibleHeight >= (winH * 0.40f).toInt()
+            val enoughVisible = visibleHeight >= (winH * 0.30f).toInt() // accept more of a symbol entering from the top
 
             if (enoughVisible) {
                 var x = boardLeft
@@ -162,12 +162,12 @@ class ScatterVisualDetector {
                         frame, x, clippedTop, x + winW, clippedBottom
                     )
 
-                    val orangeMatch = stats.orangeRatio >= 0.105f &&
-                        stats.goldRatio >= 0.055f &&
-                        stats.centerOrnamentRatio >= 0.075f
-                    val dragonMatch = stats.darkRatio >= 0.075f &&
-                        stats.goldRatio >= 0.105f &&
-                        stats.centerOrnamentRatio >= 0.08f
+                    val orangeMatch = stats.orangeRatio >= 0.085f &&
+                        stats.goldRatio >= 0.045f &&
+                        stats.centerOrnamentRatio >= 0.060f
+                    val dragonMatch = stats.darkRatio >= 0.060f &&
+                        stats.goldRatio >= 0.085f &&
+                        stats.centerOrnamentRatio >= 0.060f
 
                     if (orangeMatch || dragonMatch) {
                         candidates.add(
