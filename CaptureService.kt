@@ -22,6 +22,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.os.IBinder
 import android.provider.Settings
 import android.view.Gravity
@@ -57,6 +58,9 @@ class CaptureService : Service() {
     private var imageHandler: Handler? = null
 
     private val processing = AtomicBoolean(false)
+    private val ocrProcessing = AtomicBoolean(false)
+    @Volatile private var lastOcrStartedAtMs: Long = 0L
+    private val ocrIntervalMs = 1500L
 
     private val recognizer by lazy {
         TextRecognition.getClient(
@@ -384,11 +388,10 @@ class CaptureService : Service() {
     }
 
     private fun processLatestImage(source: ImageReader) {
-        // Always drain the ImageReader first. Otherwise frames can pile up
-        // while ML Kit is still processing the previous frame.
+        // Keep only the newest frame. Visual detection must never wait for OCR.
         val image = try {
             source.acquireLatestImage()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             updateBubble("ERROR")
             return
         } ?: return
@@ -403,62 +406,75 @@ class CaptureService : Service() {
             return
         }
 
-        var paddedBitmap: Bitmap? = null
         var bitmap: Bitmap? = null
+        var ocrBitmap: Bitmap? = null
+        var ocrClaimed = false
 
         try {
             val plane = image.planes[0]
             val rowPadding = plane.rowStride - plane.pixelStride * image.width
             val bitmapWidth = image.width + rowPadding / plane.pixelStride
 
-            paddedBitmap = Bitmap.createBitmap(
+            val paddedBitmap = Bitmap.createBitmap(
                 bitmapWidth,
                 image.height,
                 Bitmap.Config.ARGB_8888
             )
-            paddedBitmap.copyPixelsFromBuffer(plane.buffer)
-
-            bitmap = if (bitmapWidth == image.width) {
-                paddedBitmap
-            } else {
-                Bitmap.createBitmap(
-                    paddedBitmap,
-                    0,
-                    0,
-                    image.width,
-                    image.height
-                )
+            try {
+                paddedBitmap.copyPixelsFromBuffer(plane.buffer)
+                bitmap = if (bitmapWidth == image.width) {
+                    paddedBitmap
+                } else {
+                    Bitmap.createBitmap(paddedBitmap, 0, 0, image.width, image.height).also {
+                        paddedBitmap.recycle()
+                    }
+                }
+            } catch (error: Exception) {
+                if (!paddedBitmap.isRecycled) paddedBitmap.recycle()
+                throw error
             }
 
-            // Visual scan is restricted to the reel-board region; the header's 0/3
-            // mission indicator is outside the detector crop and cannot be counted.
-            scatterDetector.detect(bitmap)?.let { observation ->
+            // The detector works on every accepted latest frame.
+            scatterDetector.detect(bitmap!!)?.let { observation ->
                 acceptScatterObservation(observation.count)
             }
 
-            val input = InputImage.fromBitmap(bitmap, 0)
-
-            recognizer.process(input)
-                .addOnSuccessListener { result ->
-                    // Keep OCR output internal; never print recognized text on the floating orb.
-                    latestRecognizedText = result.text.take(1000)
-                }
-                .addOnFailureListener { error ->
-                    updateBubble("ERROR")
-                }
-                .addOnCompleteListener {
-                    image.close()
-                    bitmap?.let { if (it !== paddedBitmap && !it.isRecycled) it.recycle() }
-                    paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
-                    processing.set(false)
-                }
-
-        } catch (e: Exception) {
-            image.close()
-            bitmap?.let { if (it !== paddedBitmap && !it.isRecycled) it.recycle() }
-            paddedBitmap?.let { if (!it.isRecycled) it.recycle() }
-            processing.set(false)
+            // OCR is secondary: throttle it and never hold the frame-processing gate.
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastOcrStartedAtMs >= ocrIntervalMs &&
+                ocrProcessing.compareAndSet(false, true)
+            ) {
+                ocrClaimed = true
+                lastOcrStartedAtMs = now
+                ocrBitmap = bitmap
+                bitmap = null // OCR callback now owns this bitmap.
+                val imageForOcr = InputImage.fromBitmap(ocrBitmap!!, 0)
+                recognizer.process(imageForOcr)
+                    .addOnSuccessListener { result ->
+                        latestRecognizedText = result.text.take(1000)
+                    }
+                    .addOnFailureListener {
+                        // OCR failure must not interrupt visual detection.
+                    }
+                    .addOnCompleteListener {
+                        ocrBitmap?.let { owned ->
+                            if (!owned.isRecycled) owned.recycle()
+                        }
+                        ocrBitmap = null
+                        ocrProcessing.set(false)
+                    }
+                ocrClaimed = false // Completion listener owns releasing the OCR gate.
+            }
+        } catch (_: Exception) {
             updateBubble("ERROR")
+        } finally {
+            try { image.close() } catch (_: Exception) {}
+            bitmap?.let { if (!it.isRecycled) it.recycle() }
+            if (ocrClaimed) {
+                ocrBitmap?.let { if (!it.isRecycled) it.recycle() }
+                ocrProcessing.set(false)
+            }
+            processing.set(false)
         }
     }
 
