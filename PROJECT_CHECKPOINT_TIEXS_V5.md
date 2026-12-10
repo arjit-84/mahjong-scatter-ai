@@ -131,3 +131,10 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - Input is normalized bounding boxes and class/confidence values from an upstream detector. The module filters low-confidence boxes, assigns each box to a reel, deduplicates by choosing the strongest hit per reel, and reports a qualifying pattern only when the same class appears in all first three reels.
 - Updated GitHub Actions to copy and verify the new Kotlin source.
 - Important: this is a pattern-analysis scaffold, NOT a trained visual detector. It does not yet recognize symbols from pixels, is not wired into the capture UI, and cannot infer future game outcomes. Next: connect reviewed YOLO/TFLite detections, calibrate reel boundaries per game profile, then display observed patterns in the APK.
+
+
+## False-yellow alert mitigation — 2026-12-10
+- User tested the current APK and reported the primary floating orb turns yellow as soon as a game is opened, before a reliable Scatter reading is established.
+- Updated `CaptureService.kt`: a count of 3 or more now requires four consecutive matching visual observations before changing the primary orb to yellow; counts below 3 retain the two-frame update behavior.
+- Commit: 870942e59fd28151277e4056fba5339f3ed83650.
+- This is a temporal false-alert mitigation only. The upstream detector is still a color/ornament heuristic, not trained YOLO; a persistent visual false positive can still pass the gate. CI build and on-device retest are required before claiming the issue is fixed.
