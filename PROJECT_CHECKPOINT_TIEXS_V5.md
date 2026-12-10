@@ -100,3 +100,11 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - `CaptureService` treats a missing board as an unknown/non-game screen: it resets temporal tracks and candidate confirmation, clears any stale Scatter alert/history value, and restores the pattern bubble to its neutral icon.
 - Commits: detector `2fa70816a3203211b72114ce579037fdd132851b`; capture service `c5f7e419ed10361398fa5641cb84455172910660`.
 - This is a false-alert safety improvement, not a detection-accuracy claim. It still requires CI build verification and on-device testing across game and non-game screens.
+
+
+## TSCC module scaffold — 2026-12-10
+- Added `ScatterCaptureChip.kt` as the single visual-capture entry point, combining the current detector and temporal tracker.
+- Integrated TSCC into `CaptureService.kt`; the capture service now consumes the chip's detection and motion results.
+- Updated GitHub Actions path filters, source-copy step, and file verification to include `ScatterCaptureChip.kt`.
+- Commits: module `ed65959b4430490be26f077297361e63979a497a`; service integration `6b886530af394b8e0cef62edd411ccb58cbc94c2`; workflow `2e102bdfe6ac1bb9c3f319f02a8894c0b69701c4`.
+- TSCC currently wraps the existing heuristic detector and tracker. It is an architecture scaffold, NOT a trained YOLO chip. Build and device validation are still required.
