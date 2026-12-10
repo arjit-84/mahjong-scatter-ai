@@ -13,6 +13,13 @@
 - Visual tracking and temporal confidence filtering are post-detection stages; they do not replace the trained detector.
 - This is an architecture decision only. No YOLO training run, trained weights, export, Android integration, or accuracy result is claimed yet.
 
+## Game-specific detection regions and hard negatives
+- Detection must be restricted to the active reel/board region for each game profile; decorative headers, banners, logos, and animated characters outside the playfield are excluded.
+- For the `Starlight Princess Pachi` profile, the large animated red-haired princess in the top banner is a hard negative and must never trigger a Scatter detection.
+- In that profile, the target is only the smaller framed princess portrait with the SCATTER lettering when it appears inside the reel grid.
+- Add banner-animation-only screenshots as negative training/evaluation examples. Test false positives while the banner character changes pose or moves.
+- Keep per-game region-of-interest coordinates configurable; do not hard-code one game's screen coordinates as universal across resolutions or games.
+
 ## Recognition target
 Treat the two agreed Scatter appearances as one class:
 - `SCATTER`: either of the two agreed visual designs, including changes in glow, animation frame, scale, and partial obstruction.
