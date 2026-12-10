@@ -124,3 +124,10 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - Artifact: TIEXS-UNIVERSAL-ALPHA (22,834,242 bytes), not expired at time of check.
 - Run URL: https://github.com/arjit-84/mahjong-scatter-ai/actions/runs/48496461235
 - This verifies compilation and APK packaging only. It does not validate detection accuracy, YOLO training, or on-device behavior.
+
+
+## Three-left-reel symbol pattern module — 2026-12-10
+- Added `SymbolReelPatternDetector.kt`, a separate analysis layer for identifying the same detected symbol class across reels 1, 2, and 3 (left to right).
+- Input is normalized bounding boxes and class/confidence values from an upstream detector. The module filters low-confidence boxes, assigns each box to a reel, deduplicates by choosing the strongest hit per reel, and reports a qualifying pattern only when the same class appears in all first three reels.
+- Updated GitHub Actions to copy and verify the new Kotlin source.
+- Important: this is a pattern-analysis scaffold, NOT a trained visual detector. It does not yet recognize symbols from pixels, is not wired into the capture UI, and cannot infer future game outcomes. Next: connect reviewed YOLO/TFLite detections, calibrate reel boundaries per game profile, then display observed patterns in the APK.
