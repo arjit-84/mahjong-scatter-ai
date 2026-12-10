@@ -104,6 +104,14 @@ class CaptureService : Service() {
             return START_NOT_STICKY
         }
 
+        if (intent?.getBooleanExtra("ask_learning", false) == true) {
+            visualProfile = GameVisualProfile.fromId(
+                intent.getStringExtra("visualProfileId") ?: visualProfile.id
+            )
+            showLearningQuestion()
+            return START_NOT_STICKY
+        }
+
         if (intent?.getBooleanExtra("overlay_only", false) == true) {
             showBubble()
             updateBubble("V5 • SIAP\nMenunggu izin layar")
