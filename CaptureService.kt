@@ -50,6 +50,7 @@ class CaptureService : Service() {
     // Combined count for both approved Scatter designs; populated by the visual detector.
     @Volatile private var scatterCount: Int = 0
     private val scatterDetector = ScatterVisualDetector()
+    private val scatterMotionTracker = ScatterMotionTracker()
     @Volatile private var visualProfile = GameVisualProfile.LEGACY
     @Volatile private var lastScatterCandidate = -1
     @Volatile private var sameScatterCandidateFrames = 0
@@ -437,7 +438,16 @@ class CaptureService : Service() {
             // The detector works on every accepted latest frame.
             scatterDetector.detect(bitmap!!, visualProfile)?.let { observation ->
                 acceptScatterObservation(observation.count)
-            }
+                val motion = scatterMotionTracker.update(observation.boxes)
+                if (motion.enteredTracks.isNotEmpty()) {
+                    // Entry is an observed visual event, not a prediction.
+                    patternBubble?.post {
+                        patternBubble?.text = "＋"
+                        patternBubble?.contentDescription =
+                            "TIEX'S: Scatter baru mulai terdeteksi di area reel"
+                    }
+                }
+            } ?: scatterMotionTracker.reset()
 
             // OCR is secondary: throttle it and never hold the frame-processing gate.
             val now = SystemClock.elapsedRealtime()
@@ -509,6 +519,11 @@ class CaptureService : Service() {
         }
         lastScatterCandidate = -1
         sameScatterCandidateFrames = 0
+        scatterMotionTracker.reset()
+        patternBubble?.post {
+            patternBubble?.text = "✧"
+            patternBubble?.contentDescription = "TIEX'S SARAN POLA"
+        }
         updateBubble("BERHENTI")
 
         processing.set(false)
