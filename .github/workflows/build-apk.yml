@@ -13,6 +13,7 @@ on:
       - 'ScatterCaptureChip.kt'
       - 'SymbolReelPatternDetector.kt'
       - 'ObservationHistory.kt'
+      - 'ActiveLearningStore.kt'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -41,6 +42,7 @@ jobs:
           cp ScatterCaptureChip.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterCaptureChip.kt"
           cp SymbolReelPatternDetector.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/SymbolReelPatternDetector.kt"
           cp ObservationHistory.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ObservationHistory.kt"
+          cp ActiveLearningStore.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ActiveLearningStore.kt"
 
       - name: Set app display name
         run: |
@@ -76,6 +78,7 @@ jobs:
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterCaptureChip.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/SymbolReelPatternDetector.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ObservationHistory.kt"
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ActiveLearningStore.kt"
 
       - name: Fix Java Kotlin Compatibility
         run: |
