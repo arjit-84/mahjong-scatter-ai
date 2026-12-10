@@ -313,9 +313,21 @@ class CaptureService : Service() {
         }
     }
 
-    /** Require two consecutive matching board reads to reduce animation flicker. */
+    /**
+     * Rising counts require two matching reads to avoid a false alert.
+     * Falling below three clears the yellow alert immediately: the alert represents
+     * the currently visible Scatter count, not a historical peak.
+     */
     private fun acceptScatterObservation(count: Int) {
         val safeCount = count.coerceIn(0, 25)
+        if (safeCount < 3 && scatterCount >= 3) {
+            lastScatterCandidate = safeCount
+            sameScatterCandidateFrames = 1
+            scatterCount = safeCount
+            ObservationHistory.record(this, safeCount)
+            updateBubble("AKTIF")
+            return
+        }
         if (safeCount == lastScatterCandidate) {
             sameScatterCandidateFrames++
         } else {
