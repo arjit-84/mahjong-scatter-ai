@@ -103,10 +103,32 @@ class MainActivity : Activity() {
             setPadding(4, 4, 4, 10)
         })
         box.addView(Button(this).apply {
+            text = "PENGATURAN PENGUMPULAN CONTOH"
+            setOnClickListener { showLearningCaptureConsent() }
+        })
+        box.addView(Button(this).apply {
             text = "HENTIKAN FLOATING"
             setOnClickListener { stopService(Intent(this@MainActivity, CaptureService::class.java)) }
         })
         setContentView(box)
+    }
+
+    private fun showLearningCaptureConsent() {
+        val enabled = prefs.getBoolean("active_learning_enabled", false)
+        AlertDialog.Builder(this@MainActivity)
+            .setTitle("TIEX'S • IZIN BELAJAR VISUAL")
+            .setMessage(
+                "Status pengumpulan: " + if (enabled) "AKTIF" else "NONAKTIF" +
+                "\n\nJika diaktifkan, TIEX'S menyimpan potongan kecil dari kandidat simbol yang ditemukan saat pembacaan layar berjalan. Layar penuh, OCR, akun, dan data taruhan tidak disimpan oleh fitur ini. Contoh tersimpan lokal di perangkat dan menunggu koreksi Mama. Fitur ini belum melatih model secara otomatis."
+            )
+            .setPositiveButton("AKTIFKAN") { _, _ ->
+                prefs.edit().putBoolean("active_learning_enabled", true).apply()
+            }
+            .setNegativeButton("MATIKAN") { _, _ ->
+                prefs.edit().putBoolean("active_learning_enabled", false).apply()
+            }
+            .setNeutralButton("TUTUP", null)
+            .show()
     }
 
     private fun showLearningQueue() {
