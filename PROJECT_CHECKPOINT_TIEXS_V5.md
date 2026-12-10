@@ -93,3 +93,10 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - Updated GitHub Actions to copy and verify the new Kotlin source file.
 - Commits: detector `90cc9e0481a7fd3a24f087b04eda387bb68b10df`; tracker `faa73ef8c4086a4178a980a61351225b8b36b597` and float fix `94cf00a5668a2819f1d1dac7f3b93d24af3b108c`; CaptureService `7c5d8e8e9b536bdfbe827cb853f89745a658c8dd`; workflow `6f14443886fe7b6ba2598dfca3233902c7f6e660`.
 - Important limitation: the underlying boxes still come from the color/ornament heuristic, not YOLO. The plus glyph is a candidate-entry signal, not a precise on-screen coordinate marker. This change has not yet been built or tested on the phone; CI and device validation are required before treating it as working.
+
+
+## Board-presence safety fix — 2026-12-10
+- `ScatterVisualDetector.detect()` now returns `null` when the configured reel board cannot be confirmed, instead of reporting a valid zero-Scatter board.
+- `CaptureService` treats a missing board as an unknown/non-game screen: it resets temporal tracks and candidate confirmation, clears any stale Scatter alert/history value, and restores the pattern bubble to its neutral icon.
+- Commits: detector `2fa70816a3203211b72114ce579037fdd132851b`; capture service `c5f7e419ed10361398fa5641cb84455172910660`.
+- This is a false-alert safety improvement, not a detection-accuracy claim. It still requires CI build verification and on-device testing across game and non-game screens.
