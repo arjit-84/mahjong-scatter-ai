@@ -32,6 +32,16 @@ data class GameVisualProfile(
             boardBottom = 0.68f
         )
 
+        // Mahjong reel area. Gold and black-gold Scatter are observed as candidates.
+        // Bounds are provisional and must be validated on the target device.
+        val MAHJONG = GameVisualProfile(
+            id = "mahjong_scatter",
+            boardLeft = 0.02f,
+            boardTop = 0.17f,
+            boardRight = 0.98f,
+            boardBottom = 0.69f
+        )
+
         // Reel grid only; animated princess banner above the grid is excluded.
         val STARLIGHT_PRINCESS_PACHI = GameVisualProfile(
             id = "starlight_princess_pachi",
@@ -40,6 +50,12 @@ data class GameVisualProfile(
             boardRight = 0.98f,
             boardBottom = 0.67f
         )
+
+        fun fromId(id: String?): GameVisualProfile = when (id) {
+            MAHJONG.id -> MAHJONG
+            STARLIGHT_PRINCESS_PACHI.id -> STARLIGHT_PRINCESS_PACHI
+            else -> LEGACY
+        }
     }
 }
 
