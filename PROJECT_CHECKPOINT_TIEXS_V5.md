@@ -66,3 +66,21 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - The existing alert rule in `CaptureService.kt` remains yellow only when `scatterCount >= 3`; 1 or 2 should remain blue.
 - Commit: 293658c27f6e03983900cc180cb8ad9bfdbec386.
 - This is a provisional heuristic improvement, not YOLO. It has not yet been compiled, evaluated against a labeled test set, or verified on the user's phone. Partial-symbol recognition and false-positive reduction remain unconfirmed until those tests pass.
+
+
+## Build verification — 2026-12-10
+- GitHub Actions run 48487917119: `Build TIEXS Universal AI`.
+- Gradle `assembleDebug` step completed successfully.
+- Artifact upload step completed successfully for `TIEXS-UNIVERSAL-ALPHA`.
+- Workflow cleanup steps were still running at the last status check; build and artifact upload themselves were successful.
+- This verifies compilation/package generation for the current source snapshot only. It does not verify visual detection accuracy, YOLO training, or behavior on the user's phone.
+- Run: https://github.com/arjit-84/mahjong-scatter-ai/actions/runs/48487917119
+
+## Remaining release gates
+1. Recover and commit the actual screenshot image files; the current repository profile contains label text/docs but not the image bytes.
+2. Review boxes and build independent session-separated train/validation/test sets.
+3. Train YOLO nano, record reproducible training configuration and held-out precision/recall/false-positive results.
+4. Export and integrate a mobile model (TFLite/LiteRT) with confidence and temporal thresholds.
+5. Add a game-profile-specific visual marker for the small princess Scatter inside the reel grid. The animated large princess banner remains excluded. Do not show a marker until a visible in-grid object is confidently detected.
+6. Run false-positive tests on banner-only, ordinary symbol, ChatGPT/non-game screen, and empty-board cases.
+7. Install and test on the user's Android phone; confirm thermal, battery, latency, and memory behavior.
