@@ -6,6 +6,13 @@
 - The Android build currently succeeds, but build success is not evidence of model accuracy.
 - This document defines the data and validation work required before calling visual recognition production-ready.
 
+## Selected model direction
+- Selected direction: a lightweight YOLO object detector (nano-size model) for the first on-device visual recognition model.
+- The model will detect the agreed unified `SCATTER` class; hard negatives remain essential during annotation and evaluation.
+- Android deployment target: export to a mobile-compatible format (prefer TensorFlow Lite / LiteRT after checking operator compatibility and device performance).
+- Visual tracking and temporal confidence filtering are post-detection stages; they do not replace the trained detector.
+- This is an architecture decision only. No YOLO training run, trained weights, export, Android integration, or accuracy result is claimed yet.
+
 ## Recognition target
 Treat the two agreed Scatter appearances as one class:
 - `SCATTER`: either of the two agreed visual designs, including changes in glow, animation frame, scale, and partial obstruction.
