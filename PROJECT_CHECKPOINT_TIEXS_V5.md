@@ -84,3 +84,12 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 5. Add a game-profile-specific visual marker for the small princess Scatter inside the reel grid. The animated large princess banner remains excluded. Do not show a marker until a visible in-grid object is confidently detected.
 6. Run false-positive tests on banner-only, ordinary symbol, ChatGPT/non-game screen, and empty-board cases.
 7. Install and test on the user's Android phone; confirm thermal, battery, latency, and memory behavior.
+
+
+## Temporal Scatter tracking scaffold — 2026-12-10
+- Added normalized candidate boxes to the provisional visual detector output so detections can be associated across successive captured frames.
+- Added `ScatterMotionTracker.kt`, a lightweight nearest-center temporal association layer with short missed-frame tolerance.
+- Integrated tracker updates into `CaptureService.kt`. When a new candidate track appears, the second floating bubble changes to a plus glyph and describes a newly observed Scatter candidate in the reel area; it resets when capture stops or the board read is absent.
+- Updated GitHub Actions to copy and verify the new Kotlin source file.
+- Commits: detector `90cc9e0481a7fd3a24f087b04eda387bb68b10df`; tracker `faa73ef8c4086a4178a980a61351225b8b36b597` and float fix `94cf00a5668a2819f1d1dac7f3b93d24af3b108c`; CaptureService `7c5d8e8e9b536bdfbe827cb853f89745a658c8dd`; workflow `6f14443886fe7b6ba2598dfca3233902c7f6e660`.
+- Important limitation: the underlying boxes still come from the color/ornament heuristic, not YOLO. The plus glyph is a candidate-entry signal, not a precise on-screen coordinate marker. This change has not yet been built or tested on the phone; CI and device validation are required before treating it as working.
