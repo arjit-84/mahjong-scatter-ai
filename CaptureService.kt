@@ -50,7 +50,7 @@ class CaptureService : Service() {
     // Combined count for both approved Scatter designs; populated by the visual detector.
     @Volatile private var scatterCount: Int = 0
     private val scatterCaptureChip = ScatterCaptureChip()
-    @Volatile private var visualProfile = GameVisualProfile.LEGACY
+    @Volatile private var visualProfile = GameVisualProfile.MAHJONG
     @Volatile private var lastScatterCandidate = -1
     @Volatile private var sameScatterCandidateFrames = 0
     private var orbPulse: AnimatorSet? = null
@@ -93,6 +93,11 @@ class CaptureService : Service() {
             updateBubble("V5 • SIAP\nMenunggu izin layar")
             return START_NOT_STICKY
         }
+
+        // Use the explicit profile selected in the app; OCR banner text never switches games.
+        visualProfile = GameVisualProfile.fromId(
+            intent?.getStringExtra("visualProfileId") ?: visualProfile.id
+        )
 
         val code = intent?.getIntExtra("resultCode", 0) ?: 0
 
@@ -476,12 +481,7 @@ class CaptureService : Service() {
                     recognizer.process(imageForOcr)
                         .addOnSuccessListener { result ->
                             latestRecognizedText = result.text.take(1000)
-                            val normalizedText = result.text.uppercase()
-                            if (normalizedText.contains("STARLIGHT") &&
-                                normalizedText.contains("PRINCESS")
-                            ) {
-                                visualProfile = GameVisualProfile.STARLIGHT_PRINCESS_PACHI
-                            }
+                            // OCR is informational only; selected game profile remains unchanged.
                         }
                         .addOnFailureListener {
                             // OCR failure must not interrupt visual detection.
