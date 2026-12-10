@@ -57,3 +57,12 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - OCR errors are isolated from visual detection so a text-recognition failure does not stop Scatter scanning.
 - Commit: a0b30f6ed3f49e8c96fb27c6d47de8cd840ec145.
 - Build and on-device latency/memory behavior are NOT yet verified. Do not claim this change makes detection accurate or guarantees real-time performance until CI and device tests pass.
+
+
+## Partial top-edge Scatter scan — 2026-12-10
+- Updated `ScatterVisualDetector.kt` to scan candidate windows beginning half a symbol-window above the reel's top boundary.
+- Samples are clipped to the configured reel-board region, so the animated banner above the board is not included in the candidate pixels.
+- Increased duplicate suppression by comparing overlap against the smaller candidate area, intended to reduce one symbol being counted by multiple sliding windows.
+- The existing alert rule in `CaptureService.kt` remains yellow only when `scatterCount >= 3`; 1 or 2 should remain blue.
+- Commit: 293658c27f6e03983900cc180cb8ad9bfdbec386.
+- This is a provisional heuristic improvement, not YOLO. It has not yet been compiled, evaluated against a labeled test set, or verified on the user's phone. Partial-symbol recognition and false-positive reduction remain unconfirmed until those tests pass.
