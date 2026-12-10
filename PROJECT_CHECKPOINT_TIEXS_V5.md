@@ -50,3 +50,10 @@ Build an Android screen-reading app that detects visible Scatter symbols. It mus
 
 ## Important working rule
 Keep this checkpoint updated when project decisions, commits, build results, or test results change. Never claim a build, training run, or device test succeeded unless the tool/device result confirms it.
+
+## Responsiveness improvement — 2026-12-10
+- Updated CaptureService.kt to separate the visual detection path from OCR completion.
+- The latest accepted frame is now released after visual scanning; OCR is throttled to at most one request per 1.5 seconds and no longer holds the visual frame-processing gate.
+- OCR errors are isolated from visual detection so a text-recognition failure does not stop Scatter scanning.
+- Commit: a0b30f6ed3f49e8c96fb27c6d47de8cd840ec145.
+- Build and on-device latency/memory behavior are NOT yet verified. Do not claim this change makes detection accurate or guarantees real-time performance until CI and device tests pass.
