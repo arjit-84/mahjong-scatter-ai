@@ -10,6 +10,7 @@ on:
       - 'UniversalGameModels.kt'
       - 'ScatterVisualDetector.kt'
       - 'ScatterMotionTracker.kt'
+      - 'ScatterCaptureChip.kt'
       - 'ObservationHistory.kt'
       - '.github/workflows/build-apk.yml'
 
@@ -36,6 +37,7 @@ jobs:
           cp UniversalGameModels.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/UniversalGameModels.kt"
           cp ScatterVisualDetector.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterVisualDetector.kt"
           cp ScatterMotionTracker.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterMotionTracker.kt"
+          cp ScatterCaptureChip.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterCaptureChip.kt"
           cp ObservationHistory.kt "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ObservationHistory.kt"
 
       - name: Set app display name
@@ -69,6 +71,7 @@ jobs:
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/UniversalGameModels.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterVisualDetector.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterMotionTracker.kt"
+          test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ScatterCaptureChip.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/tiexs/mahjongv5/ObservationHistory.kt"
 
       - name: Fix Java Kotlin Compatibility
