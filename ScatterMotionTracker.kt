@@ -1,6 +1,5 @@
 package com.tiexs.mahjongv5
 
-import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
@@ -35,14 +34,14 @@ class ScatterMotionTracker(
         for (track in tracks) {
             val best = unmatched.minByOrNull { candidate ->
                 hypot(
-                    candidate.centerX - track.box.centerX,
-                    candidate.centerY - track.box.centerY
-                )
+                    (candidate.centerX - track.box.centerX).toDouble(),
+                    (candidate.centerY - track.box.centerY).toDouble()
+                ).toFloat()
             } ?: continue
             val distance = hypot(
-                best.centerX - track.box.centerX,
-                best.centerY - track.box.centerY
-            )
+                (best.centerX - track.box.centerX).toDouble(),
+                (best.centerY - track.box.centerY).toDouble()
+            ).toFloat()
             if (distance <= maxCenterDistance) {
                 track.box = best
                 track.missedFrames = 0
