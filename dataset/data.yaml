@@ -1,0 +1,7 @@
+# YOLO dataset configuration for TIEX'S Universal AI.
+# Populate image/label folders and create a session-separated validation split before training.
+path: .
+train: images/train
+val: images/val
+names:
+  0: SCATTER
