@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this@MainActivity)
             .setTitle("TIEX'S • IZIN BELAJAR VISUAL")
             .setMessage(
-                "Status pengumpulan: " + if (enabled) "AKTIF" else "NONAKTIF" +
+                "Status pengumpulan: " + (if (enabled) "AKTIF" else "NONAKTIF") +
                 "\n\nJika diaktifkan, TIEX'S menyimpan potongan kecil dari kandidat simbol yang ditemukan saat pembacaan layar berjalan. Layar penuh, OCR, akun, dan data taruhan tidak disimpan oleh fitur ini. Contoh tersimpan lokal di perangkat dan menunggu koreksi Mama. Fitur ini belum melatih model secara otomatis."
             )
             .setPositiveButton("AKTIFKAN") { _, _ ->
