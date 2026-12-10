@@ -8,7 +8,8 @@ import kotlin.math.hypot
  */
 class ScatterMotionTracker(
     private val maxCenterDistance: Float = 0.12f,
-    private val maxMissedFrames: Int = 2
+    private val maxMissedFrames: Int = 2,
+    private val topEntryBoundary: Float = 0.38f
 ) {
     data class Track(
         val id: Long,
@@ -53,7 +54,7 @@ class ScatterMotionTracker(
         for (box in unmatched) {
             val track = Track(id = nextId++, box = box)
             tracks.add(track)
-            entered.add(track)
+            if (box.top <= topEntryBoundary) entered.add(track)
         }
 
         tracks.removeAll { it.missedFrames > maxMissedFrames }
