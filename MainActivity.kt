@@ -218,23 +218,11 @@ class MainActivity : Activity() {
         }
 
     private fun showTeachingDialog() {
-        val choices = if (selectedProfileId == GameVisualProfile.STARLIGHT_PRINCESS_PACHI.id) {
-            arrayOf("Scatter putri kecil di dalam reel", "Putri besar di banner (abaikan)", "Simbol biasa, bukan Scatter", "Efek animasi / belum bisa dipastikan")
-        } else {
-            arrayOf("Scatter Mahjong emas", "Scatter Mahjong hitam", "Simbol biasa, bukan Scatter", "Efek animasi / belum bisa dipastikan")
-        }
-        AlertDialog.Builder(this)
-            .setTitle("TIEX BERTANYA • MOHON AJARI")
-            .setMessage("Contoh koreksi apa yang ingin diajarkan untuk profil game ini?")
-            .setItems(choices) { _, which ->
-                val answer = choices[which]
-                ActiveLearningStore.record(this, selectedProfileId, answer)
-                AlertDialog.Builder(this)
-                    .setTitle("KOREKSI DISIMPAN")
-                    .setMessage("TIEX mencatat: $answer\n\nContoh ini tersimpan lokal di HP. Belum mengubah bobot AI; data perlu ditinjau dan dipakai dalam proses pelatihan model.")
-                    .setPositiveButton("LANJUT", null).show()
-            }
-            .setNegativeButton("BATAL", null).show()
+        // Ask CaptureService to show a question about its latest real game frame.
+        val intent = Intent(this, CaptureService::class.java)
+            .putExtra("ask_learning", true)
+            .putExtra("visualProfileId", selectedProfileId)
+        startService(intent)
     }
 
     private fun showProfilePicker() {
