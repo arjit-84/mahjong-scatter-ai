@@ -118,7 +118,8 @@ class ScatterVisualDetector {
             }
         }
 
-        if (tileLikeCells < 7) return Result(0, 0, 0, 0f, emptyList())
+        // No confirmed reel board: distinguish an unknown screen from a valid board with zero Scatter.
+        if (tileLikeCells < 7) return null
 
         // Approximate one medallion footprint. Start half a window above the reel
         // boundary so a Scatter entering from the top can be considered while clipped
