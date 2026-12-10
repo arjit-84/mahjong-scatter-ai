@@ -49,8 +49,7 @@ class CaptureService : Service() {
     @Volatile private var latestRecognizedText: String = ""
     // Combined count for both approved Scatter designs; populated by the visual detector.
     @Volatile private var scatterCount: Int = 0
-    private val scatterDetector = ScatterVisualDetector()
-    private val scatterMotionTracker = ScatterMotionTracker()
+    private val scatterCaptureChip = ScatterCaptureChip()
     @Volatile private var visualProfile = GameVisualProfile.LEGACY
     @Volatile private var lastScatterCandidate = -1
     @Volatile private var sameScatterCandidateFrames = 0
@@ -436,10 +435,10 @@ class CaptureService : Service() {
             }
 
             // The detector works on every accepted latest frame.
-            scatterDetector.detect(bitmap!!, visualProfile)?.let { observation ->
+            scatterCaptureChip.process(bitmap!!, visualProfile)?.let { chipResult ->
+                val observation = chipResult.detection
                 acceptScatterObservation(observation.count)
-                val motion = scatterMotionTracker.update(observation.boxes)
-                if (motion.enteredTracks.isNotEmpty()) {
+                if (chipResult.motion.enteredTracks.isNotEmpty()) {
                     // Entry is an observed visual event, not a prediction.
                     patternBubble?.post {
                         patternBubble?.text = "＋"
@@ -449,7 +448,7 @@ class CaptureService : Service() {
                 }
             } ?: run {
                 // Unknown/non-game screen is not a valid zero-Scatter observation.
-                scatterMotionTracker.reset()
+                scatterCaptureChip.reset()
                 lastScatterCandidate = -1
                 sameScatterCandidateFrames = 0
                 if (scatterCount != 0) {
@@ -533,7 +532,7 @@ class CaptureService : Service() {
         }
         lastScatterCandidate = -1
         sameScatterCandidateFrames = 0
-        scatterMotionTracker.reset()
+        scatterCaptureChip.reset()
         patternBubble?.post {
             patternBubble?.text = "✧"
             patternBubble?.contentDescription = "TIEX'S SARAN POLA"
