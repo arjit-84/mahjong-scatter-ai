@@ -52,6 +52,7 @@ class CaptureService : Service() {
     private val scatterCaptureChip = ScatterCaptureChip()
     @Volatile private var visualProfile = GameVisualProfile.MAHJONG
     @Volatile private var lastScatterCandidate = -1
+    @Volatile private var lastLearningSampleAtMs = 0L
     @Volatile private var sameScatterCandidateFrames = 0
     private var orbPulse: AnimatorSet? = null
     private val resetEntryIndicator = Runnable {
@@ -471,6 +472,18 @@ class CaptureService : Service() {
             // The detector works on every accepted latest frame.
             scatterCaptureChip.process(bitmap!!, visualProfile)?.let { chipResult ->
                 val observation = chipResult.detection
+                val learningNow = SystemClock.elapsedRealtime()
+                val learningEnabled = getSharedPreferences("tiexs_settings", Context.MODE_PRIVATE)
+                    .getBoolean("active_learning_enabled", false)
+                if (learningEnabled && observation.boxes.isNotEmpty() &&
+                    learningNow - lastLearningSampleAtMs >= 3000L
+                ) {
+                    // Save only a small candidate crop, never the full captured screen.
+                    ActiveLearningStore.captureCandidates(
+                        this, bitmap!!, observation.boxes.take(1), visualProfile.id
+                    )
+                    lastLearningSampleAtMs = learningNow
+                }
                 acceptScatterObservation(observation.count)
                 if (chipResult.motion.enteredTracks.isNotEmpty()) {
                     // Entry is an observed visual event, not a prediction.
