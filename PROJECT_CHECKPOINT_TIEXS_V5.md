@@ -72,7 +72,7 @@ Keep this checkpoint updated when project decisions, commits, build results, or 
 - GitHub Actions run 48487917119: `Build TIEXS Universal AI`.
 - Gradle `assembleDebug` step completed successfully.
 - Artifact upload step completed successfully for `TIEXS-UNIVERSAL-ALPHA`.
-- Workflow cleanup steps were still running at the last status check; build and artifact upload themselves were successful.
+- Entire GitHub Actions workflow completed with conclusion `success`; build and artifact upload both succeeded.
 - This verifies compilation/package generation for the current source snapshot only. It does not verify visual detection accuracy, YOLO training, or behavior on the user's phone.
 - Run: https://github.com/arjit-84/mahjong-scatter-ai/actions/runs/48487917119
 
