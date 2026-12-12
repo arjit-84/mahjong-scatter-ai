@@ -56,6 +56,13 @@ def db():
             id INTEGER PRIMARY KEY AUTOINCREMENT, entity_type TEXT NOT NULL,
             entity_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS wallet_ledger (
+            id TEXT PRIMARY KEY, platform TEXT NOT NULL, gross_amount REAL NOT NULL,
+            currency TEXT NOT NULL, fee_amount REAL NOT NULL DEFAULT 0,
+            net_amount_idr REAL, status TEXT NOT NULL DEFAULT 'pending',
+            bank_reference TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            received_at TEXT)""")
         conn.commit()
         yield conn
         conn.commit()
@@ -278,3 +285,86 @@ def learning_summary():
     counts = {row["outcome"]: row["count"] for row in rows}
     return {"feedback_count": sum(counts.values()), "outcomes": counts,
             "learning_mode": "feedback_counters_only", "model_training": False}
+
+
+class WalletEntryIn(BaseModel):
+    platform: str = Field(min_length=2, max_length=100)
+    gross_amount: float = Field(gt=0, le=1000000000000)
+    currency: str = Field(default="USD", min_length=3, max_length=8)
+    fee_amount: float = Field(default=0, ge=0, le=1000000000)
+    note: str = Field(default="", max_length=1000)
+
+
+class WalletReceiveIn(BaseModel):
+    net_amount_idr: float = Field(gt=0, le=1000000000000)
+    bank_reference: str = Field(default="", max_length=100)
+    note: str = Field(default="", max_length=1000)
+
+
+@app.get("/wallet/bca")
+def bca_wallet_instructions():
+    return {
+        "destination": "BCA",
+        "swift_code": "CENAIDJA",
+        "account_number_format": "10 digit BCA account number; enter only on the official platform payout form",
+        "beneficiary_name": "Must exactly match the BCA account holder name",
+        "purpose": "State the actual purpose, e.g. freelance/digital task payment, as applicable",
+        "security": "TIEX does not store full account number, PIN, password or OTP",
+        "important": "Confirm platform supports direct bank payout to Indonesia. If not, use its supported regulated payout provider and withdraw to your own BCA account.",
+    }
+
+
+@app.post("/wallet/entries")
+def create_wallet_entry(payload: WalletEntryIn):
+    entry_id = str(uuid4())
+    with db() as conn:
+        conn.execute("""INSERT INTO wallet_ledger
+            (id,platform,gross_amount,currency,fee_amount,note)
+            VALUES (?,?,?,?,?,?)""",
+            (entry_id, payload.platform, payload.gross_amount,
+             payload.currency.upper(), payload.fee_amount, payload.note))
+        audit(conn, "wallet", entry_id, "reward_recorded_pending", payload.platform)
+    return {"id": entry_id, "status": "pending",
+            "message": "Reward recorded, not yet confirmed as received in BCA."}
+
+
+@app.get("/wallet/entries")
+def list_wallet_entries(status: str | None = None):
+    with db() as conn:
+        if status:
+            rows = conn.execute("SELECT * FROM wallet_ledger WHERE status=? ORDER BY created_at DESC",
+                                (status,)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM wallet_ledger ORDER BY created_at DESC").fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.patch("/wallet/entries/{entry_id}/received")
+def confirm_wallet_received(entry_id: str, payload: WalletReceiveIn):
+    with db() as conn:
+        row = conn.execute("SELECT id,status FROM wallet_ledger WHERE id=?",
+                           (entry_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Wallet entry not found")
+        conn.execute("""UPDATE wallet_ledger SET status='received',net_amount_idr=?,
+            bank_reference=?,note=?,received_at=CURRENT_TIMESTAMP WHERE id=?""",
+            (payload.net_amount_idr, payload.bank_reference, payload.note, entry_id))
+        audit(conn, "wallet", entry_id, "bca_receipt_manually_confirmed",
+              f"IDR {payload.net_amount_idr:.2f}")
+    return {"updated": True, "id": entry_id, "status": "received",
+            "net_amount_idr": payload.net_amount_idr}
+
+
+@app.get("/wallet/summary")
+def wallet_summary():
+    with db() as conn:
+        rows = conn.execute("""SELECT currency,status,COUNT(*) AS count,
+            SUM(gross_amount) AS gross,SUM(fee_amount) AS fees
+            FROM wallet_ledger GROUP BY currency,status""").fetchall()
+        received = conn.execute("""SELECT COUNT(*) AS count,
+            COALESCE(SUM(net_amount_idr),0) AS total_idr
+            FROM wallet_ledger WHERE status='received'""").fetchone()
+    return {"by_currency_status":[dict(row) for row in rows],
+            "bca_received_count":received["count"],
+            "bca_received_total_idr":received["total_idr"],
+            "note":"Only manually confirmed BCA credits are included in received total."}
