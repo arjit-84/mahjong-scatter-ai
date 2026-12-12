@@ -41,3 +41,14 @@ Folder ini terpisah dari aplikasi Fish Hunter yang dipertahankan. Source/ZIP V1.
 - Local-first dengan SQLite. Data tersimpan di `data/tiex_money_ai.db`.
 - Jangan memasukkan API key atau rahasia ke GitHub.
 - GitHub Actions menjalankan tes, bukan server permanen.
+
+
+## BCA payout and wallet ledger
+
+- `GET /wallet/bca` — official BCA inward-remittance fields and safety notes.
+- `POST /wallet/entries` — record a platform reward as pending.
+- `GET /wallet/entries` — view reward and payout ledger.
+- `PATCH /wallet/entries/{id}/received` — manually confirm after checking actual BCA account credit; enter actual net IDR amount.
+- `GET /wallet/summary` — totals only entries manually confirmed received.
+
+BCA inward remittance instructions: beneficiary name must match the BCA account name, 10-digit BCA account number, SWIFT CENAIDJA and transaction purpose. Check the platform's supported payout routes, intermediary fees, conversion and BCA receiving charges before selecting direct bank payout. TIEX stores no full bank account number, PIN, password or OTP. It does not initiate transfers or verify bank balances automatically.
