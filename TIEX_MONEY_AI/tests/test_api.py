@@ -10,6 +10,13 @@ def test_health():
     assert response.json()["version"] == "1.6.0"
 
 
+def test_dashboard_serves_mobile_ui():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "TIEX Money AI" in response.text
+    assert "createForm" in response.text
+
+
 def test_candidate_feedback_and_learning(tmp_path, monkeypatch):
     import app.main as module
     monkeypatch.setattr(module, "DB_PATH", tmp_path / "test.db")
