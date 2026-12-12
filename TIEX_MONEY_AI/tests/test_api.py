@@ -101,3 +101,20 @@ def test_missing_candidate_routes_return_404(tmp_path, monkeypatch):
         json={"status": "verified"},
     )
     assert feedback.status_code == detail.status_code == status.status_code == 404
+
+
+def test_discovery_directory_has_indonesia_sources():
+    response = client.get("/hunter/v2/discovery")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["country"] == "Indonesia"
+    assert data["mode"] == "curated_directory"
+    assert any(item["id"] == "adwa" for item in data["sources"])
+    assert "not a live job feed" in data["notice"]
+
+
+def test_discovery_category_filter():
+    response = client.get("/hunter/v2/discovery?category=AI")
+    assert response.status_code == 200
+    assert all("AI" in item["category"] or "AI" in item["name"]
+               for item in response.json()["sources"])
