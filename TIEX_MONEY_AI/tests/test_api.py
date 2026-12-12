@@ -22,6 +22,8 @@ def test_dashboard_serves_mobile_ui():
     assert "TIEX Task Workbench" in response.text
     assert "analyzeTask" in response.text
     assert "buildTaskPlan" in response.text
+    assert "TIEX Daily Work Queue" in response.text
+    assert "buildDailyQueue" in response.text
 
 
 def test_candidate_feedback_and_learning(tmp_path, monkeypatch):
