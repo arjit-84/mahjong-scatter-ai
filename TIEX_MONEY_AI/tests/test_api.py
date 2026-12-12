@@ -129,3 +129,36 @@ def test_discovery_source_records_include_safety_metadata():
     assert all(item.get("source_checked") == "2026-12-12" for item in sources)
     mindrift = next(item for item in sources if item["id"] == "mindrift")
     assert "Payoneer" in mindrift["payout"]
+
+
+def test_bca_wallet_pending_then_manual_received(tmp_path, monkeypatch):
+    import app.main as module
+    monkeypatch.setattr(module, "DB_PATH", tmp_path / "wallet.db")
+    info = client.get("/wallet/bca")
+    assert info.status_code == 200
+    assert info.json()["swift_code"] == "CENAIDJA"
+
+    created = client.post("/wallet/entries", json={
+        "platform": "Example platform", "gross_amount": 25,
+        "currency": "USD", "fee_amount": 2,
+    })
+    assert created.status_code == 200
+    entry_id = created.json()["id"]
+    assert client.get("/wallet/summary").json()["bca_received_total_idr"] == 0
+
+    received = client.patch(f"/wallet/entries/{entry_id}/received", json={
+        "net_amount_idr": 350000, "bank_reference": "TEST-123",
+    })
+    assert received.status_code == 200
+    summary = client.get("/wallet/summary").json()
+    assert summary["bca_received_count"] == 1
+    assert summary["bca_received_total_idr"] == 350000
+
+
+def test_wallet_entry_not_found(tmp_path, monkeypatch):
+    import app.main as module
+    monkeypatch.setattr(module, "DB_PATH", tmp_path / "wallet-missing.db")
+    response = client.patch("/wallet/entries/missing/received", json={
+        "net_amount_idr": 100000,
+    })
+    assert response.status_code == 404
