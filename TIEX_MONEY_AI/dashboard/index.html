@@ -23,6 +23,22 @@ $('status').value=x.status;$('saveStatus').onclick=async()=>{try{await api('/hun
 $('feedbackForm').onsubmit=async ev=>{ev.preventDefault();try{await api('/hunter/v2/candidates/'+encodeURIComponent(id)+'/feedback',{method:'POST',body:JSON.stringify({outcome:$('outcome').value,note:$('note').value})});await show(id)}catch(e){alert(e.message)}}}catch(e){$('detail').innerHTML='<p class="empty">'+esc(e.message)+'</p>'}}
 $('createForm').onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter;b.disabled=true;try{const x=await api('/hunter/v2/candidates',{method:'POST',body:JSON.stringify({title:$('title').value,description:$('description').value,evidence_count:Number($('evidence').value),cost_known:$('cost').checked,buyer_known:$('buyer').checked,legal_clear:$('legal').checked})});$('createForm').reset();$('evidence').value=0;selected=x.id;await load();await show(x.id)}catch(e){alert(e.message)}finally{b.disabled=false}};
 $('refresh').onclick=load;$('discoverRefresh').onclick=discover;load();discover();
-let discoveryItems=[];function renderSources(){const q=($('sourceFilter')?.value||'').toLowerCase();const rows=discoveryItems.filter(s=>(s.name+' '+s.category+' '+s.note).toLowerCase().includes(q));const box=$('sources');box.innerHTML=rows.length?rows.map(s=>'<div class="item"><strong>'+esc(s.name)+' <span class="pill">'+esc(s.category)+'</span></strong><div class="meta">'+esc(s.country_status)+'</div><p>'+esc(s.note)+'</p><p class="meta"><b>Pembayaran:</b> '+esc(s.payout)+'</p><p class="meta"><b>Biaya:</b> '+esc(s.cost)+'</p><p class="meta"><b>Aturan AI/otomatisasi:</b> '+esc(s.automation_policy)+'</p><p class="meta"><b>Kelayakan:</b> '+esc(s.eligibility)+'</p><p class="meta"><b>Sumber:</b> '+esc(s.source_level)+' • diperiksa '+esc(s.source_checked)+'</p><div class="actions"><button class="secondary" data-source="'+esc(s.url)+'">Buka situs resmi</button><button data-addsource="'+esc(s.id)+'">Catat sebagai peluang</button></div></div>').join(''):'<p class="empty">Tidak ada sumber yang cocok.</p>';document.querySelectorAll('[data-source]').forEach(b=>b.onclick=()=>window.open(b.dataset.source,'_blank','noopener'));document.querySelectorAll('[data-addsource]').forEach(b=>b.onclick=()=>{const s=data.sources.find(x=>x.id===b.dataset.addsource);$('title').value=s.name;$('description').value=s.category+'. '+s.note+' Kelayakan, tugas dan payout perlu diverifikasi di akun resmi.';$('evidence').value=1;window.scrollTo({top:0,behavior:'smooth'});$('title').focus()})}catch(e){box.innerHTML='<p class="empty">Gagal memuat direktori: '+esc(e.message)+'</p>'}}
-
+let discoveryItems=[];
+function renderSources(){
+ const q=($('sourceFilter')?.value||'').toLowerCase();
+ const rows=discoveryItems.filter(s=>(s.name+' '+s.category+' '+s.note+' '+s.country_status).toLowerCase().includes(q));
+ const box=$('sources');
+ box.innerHTML=rows.length?rows.map(s=>'<div class="item"><strong>'+esc(s.name)+' <span class="pill">'+esc(s.category)+'</span></strong><div class="meta">'+esc(s.country_status)+'</div><p>'+esc(s.note)+'</p><p class="meta"><b>Pembayaran:</b> '+esc(s.payout)+'</p><p class="meta"><b>Biaya:</b> '+esc(s.cost)+'</p><p class="meta"><b>Aturan AI/otomatisasi:</b> '+esc(s.automation_policy)+'</p><p class="meta"><b>Kelayakan:</b> '+esc(s.eligibility)+'</p><p class="meta"><b>Sumber:</b> '+esc(s.source_level)+' • diperiksa '+esc(s.source_checked)+'</p><div class="actions"><button class="secondary" data-source="'+esc(s.url)+'">Buka situs resmi</button><button data-addsource="'+esc(s.id)+'">Catat sebagai peluang</button></div></div>').join(''):'<p class="empty">Tidak ada sumber yang cocok.</p>';
+ document.querySelectorAll('[data-source]').forEach(b=>b.onclick=()=>window.open(b.dataset.source,'_blank','noopener'));
+ document.querySelectorAll('[data-addsource]').forEach(b=>b.onclick=()=>{const source=discoveryItems.find(x=>x.id===b.dataset.addsource);$('title').value=source.name;$('description').value=source.category+'. '+source.note+' Kelayakan, tugas dan payout perlu diverifikasi di akun resmi.';$('evidence').value=1;window.scrollTo({top:0,behavior:'smooth'});$('title').focus()});
+}
+async function discover(){
+ const box=$('sources');
+ try{const data=await api('/hunter/v2/discovery');discoveryItems=data.sources;renderSources();$('sourceFilter').oninput=renderSources;}
+ catch(e){box.innerHTML='<p class="empty">Gagal memuat direktori: '+esc(e.message)+'</p>'}
+}
+$('refresh').onclick=load;
+$('discoverRefresh').onclick=discover;
+load();
+discover();
 </script></body></html>
