@@ -2,14 +2,27 @@
 
 Folder ini terpisah dari aplikasi Fish Hunter yang dipertahankan. Source/ZIP V1.6 asli belum ditemukan; implementasi ini adalah baseline yang direkonstruksi dari interface yang diketahui, bukan pemulihan byte-for-byte.
 
+## Instalasi cepat di Android (Termux)
+
+1. Clone repository, lalu masuk ke folder proyek:
+   `git clone https://github.com/arjit-84/mahjong-scatter-ai.git`
+   `cd mahjong-scatter-ai/TIEX_MONEY_AI`
+2. Instal kebutuhan (cukup sekali):
+   `bash termux-install.sh`
+3. Jalankan server:
+   `bash termux-start.sh`
+4. Saat server menampilkan alamat, buka browser HP ke `http://127.0.0.1:8000/`.
+5. Untuk mematikan server, kembali ke Termux lalu tekan `CTRL+C`.
+
+Jika Termux belum terpasang, instal Termux dari sumber resmi F-Droid atau GitHub Termux. Jangan mengunduh APK Termux dari situs tidak dikenal.
+
 ## Dashboard HP
 
-Setelah server berjalan, buka `http://127.0.0.1:8000/`. Dashboard responsif ini dapat dipakai untuk menambah peluang, melihat daftar dan detail, mengubah status, serta menyimpan evaluasi/feedback. Tidak membutuhkan CDN atau API key eksternal.
+Dashboard responsif dapat dipakai untuk menambah peluang, melihat daftar dan detail, mengubah status, serta menyimpan evaluasi/feedback. Tidak membutuhkan CDN atau API key eksternal. Data tersimpan lokal di `data/tiex_money_ai.db` pada perangkat.
 
-## Jalankan lokal (Termux/Linux)
+## Jalankan manual (Termux/Linux)
 
 ```bash
-cd TIEX_MONEY_AI
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
