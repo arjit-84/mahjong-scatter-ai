@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, HttpUrl
 
 from .v16_engine import score_candidate
 from .live_hunter import router as live_hunter_router
+from .auto_apply import evaluate_submission
 
 DB_PATH = Path(os.getenv("TIEX_DB_PATH", "./data/tiex_money_ai.db"))
 DASHBOARD_PATH = Path(__file__).resolve().parent.parent / "dashboard" / "index.html"
@@ -135,12 +136,19 @@ def capabilities():
         "features": ["mobile_dashboard", "curated_discovery_directory", "live_public_job_search", "explainable_job_match_ranking",
                      "opportunity_tracking", "evidence_links", "candidate_status_workflow",
                      "explainable_completeness_score", "feedback_log",
-                     "manual_payment_verification", "audit_log"],
+                     "manual_payment_verification", "audit_log", "safe_auto_apply_adapter_gate"],
         "limitations": ["discovery_directory_is_curated_not_live_scraping", "live_search_uses_jobicy_public_api_and_requires_manual_review",
                         "score_is_not_profit_probability",
                         "feedback_summary_is_not_model_training",
-                        "payment_verification_requires_human_confirmation"],
+                        "payment_verification_requires_human_confirmation",
+                        "auto_apply_blocked_until_official_platform_adapter_and_policy_are_verified"],
     }
+
+
+@app.get("/worker/auto-apply/status")
+def auto_apply_status(platform: str = "unconfigured"):
+    """Report whether an official, reviewed adapter is allowed to submit."""
+    return evaluate_submission(platform=platform)
 
 
 @app.get("/hunter/v2/discovery")
