@@ -17,6 +17,8 @@ def test_dashboard_serves_mobile_ui():
     assert "createForm" in response.text
     assert "Hunter Otomatis" in response.text
     assert "runLiveSearch" in response.text
+    assert "TIEX AI Worker" in response.text
+    assert "prepareWorker" in response.text
 
 
 def test_candidate_feedback_and_learning(tmp_path, monkeypatch):
