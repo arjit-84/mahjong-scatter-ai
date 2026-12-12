@@ -14,6 +14,15 @@ on:
           - data
           - photo
         default: ai
+      device:
+        description: 'Perangkat utama'
+        required: false
+        type: choice
+        options:
+          - phone
+          - computer
+          - any
+        default: phone
 permissions:
   contents: read
   issues: write
@@ -28,6 +37,7 @@ jobs:
       - name: Scan public job listings and create new-listing alerts
         env:
           TIEX_ROLE: ${{ inputs.role || 'ai' }}
+          TIEX_DEVICE: ${{ inputs.device || 'phone' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python TIEX_MONEY_AI/scripts/scheduled_hunter.py
       - name: Upload scan report
