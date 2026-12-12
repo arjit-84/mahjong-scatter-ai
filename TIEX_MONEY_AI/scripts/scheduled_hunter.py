@@ -23,6 +23,9 @@ def plain(value):
 
 def main():
     role = os.getenv("TIEX_ROLE", "ai").lower()
+    device = os.getenv("TIEX_DEVICE", "any").lower()
+    if device not in {"phone", "computer", "any"}:
+        device = "any"
     if role not in TERMS:
         role = "ai"
     query = urllib.parse.urlencode({"count": 100, "geo": "indonesia"})
@@ -42,7 +45,34 @@ def main():
             continue
         if not any(region in geo.lower() for region in REGIONS):
             continue
+        mobile_hint = any(term in haystack for term in ["mobile", "smartphone", "android", "phone", "ios", "mobile app"])
+        computer_hint = any(term in haystack for term in ["desktop", "laptop", "computer", "pc", "workstation"])
+        device_status = "phone_mentioned" if mobile_hint else "computer_mentioned" if computer_hint else "unknown"
+        if device == "phone" and computer_hint and not mobile_hint:
+            continue
+        if device == "computer" and mobile_hint and not computer_hint:
+            continue
+        score = 40
+        reasons = ["Jenis pekerjaan cocok dengan filter"]
+        if "indonesia" in geo.lower():
+            score += 35
+            reasons.append("Indonesia disebut pada lokasi")
+        elif any(term in geo.lower() for term in ["worldwide", "anywhere", "global", "asia", "apac"]):
+            score += 15
+            reasons.append("Wilayah luas; Indonesia perlu diverifikasi")
+        if mobile_hint:
+            score += 15
+            reasons.append("Ada petunjuk perangkat HP")
+        elif not computer_hint:
+            score += 5
+            reasons.append("Perangkat belum disebut")
+        if job.get("salaryMin") or job.get("salaryMax"):
+            score += 5
+            reasons.append("Informasi gaji dicantumkan")
         results.append({
+            "match_score": min(score, 100),
+            "match_reasons": reasons,
+            "device_status": device_status,
             "title": title,
             "company": plain(job.get("companyName")),
             "location": geo,
@@ -76,7 +106,7 @@ def main():
         known_bodies = existing.stdout if existing.returncode == 0 else ""
         for item in results:
             link = str(item.get("url") or "")
-            if not link.startswith("https://jobicy.com/") or link in known_bodies:
+            if item.get("match_score", 0) < 50 or not link.startswith("https://jobicy.com/") or link in known_bodies:
                 continue
             title = (item.get("title") or "New listing")[:150]
             body = "\\n".join([
@@ -106,6 +136,7 @@ def main():
         "",
         f"- Checked (UTC): {checked}",
         f"- Role filter: {role}",
+        f"- Device filter: {device}",
         f"- Matching public listings: {len(results)}",
         f"- New GitHub alerts created: {len(new_alerts)}",
         "- Source: [Jobicy public API](https://jobicy.com/jobs-rss-feed)",
