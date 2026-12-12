@@ -19,6 +19,9 @@ def test_dashboard_serves_mobile_ui():
     assert "runLiveSearch" in response.text
     assert "TIEX AI Worker" in response.text
     assert "prepareWorker" in response.text
+    assert "TIEX Task Workbench" in response.text
+    assert "analyzeTask" in response.text
+    assert "buildTaskPlan" in response.text
 
 
 def test_candidate_feedback_and_learning(tmp_path, monkeypatch):
