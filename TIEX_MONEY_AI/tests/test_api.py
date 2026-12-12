@@ -118,3 +118,14 @@ def test_discovery_category_filter():
     assert response.status_code == 200
     assert all("AI" in item["category"] or "AI" in item["name"]
                for item in response.json()["sources"])
+
+
+def test_discovery_source_records_include_safety_metadata():
+    response = client.get("/hunter/v2/discovery")
+    assert response.status_code == 200
+    sources = response.json()["sources"]
+    assert len(sources) >= 5
+    assert all(item.get("automation_policy") for item in sources)
+    assert all(item.get("source_checked") == "2026-12-12" for item in sources)
+    mindrift = next(item for item in sources if item["id"] == "mindrift")
+    assert "Payoneer" in mindrift["payout"]
