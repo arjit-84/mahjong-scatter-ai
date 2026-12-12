@@ -219,3 +219,22 @@ def test_live_hunter_filters_and_scores_public_jobs(monkeypatch):
 def test_live_hunter_rejects_invalid_filters():
     assert client.get("/hunter/v2/live-search?role=unknown").status_code == 422
     assert client.get("/hunter/v2/live-search?device=drone").status_code == 422
+
+
+def test_verified_leads_include_employer_application_page():
+    response = client.get("/hunter/v2/verified-leads")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] >= 1
+    lead = next(item for item in data["results"] if item["company"] == "TSMG")
+    assert "Indonesia" in lead["location"]
+    assert lead["apply_url"].startswith("https://jobs.lever.co/tsmg/")
+    assert lead["review_required"] is True
+    assert lead["auto_apply_supported"] is False
+
+
+def test_dashboard_exposes_verified_leads_panel():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "TIEX Verified Job Leads" in response.text
+    assert "loadVerifiedLeads" in response.text
