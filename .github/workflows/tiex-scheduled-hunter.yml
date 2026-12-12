@@ -14,6 +14,10 @@ on:
           - data
           - photo
         default: ai
+      profile_keywords:
+        description: 'Kata kunci keahlian umum, pisahkan koma (tanpa data pribadi)'
+        required: false
+        type: string
       device:
         description: 'Perangkat utama'
         required: false
@@ -38,6 +42,7 @@ jobs:
         env:
           TIEX_ROLE: ${{ inputs.role || 'ai' }}
           TIEX_DEVICE: ${{ inputs.device || 'phone' }}
+          TIEX_PROFILE_KEYWORDS: ${{ inputs.profile_keywords || vars.TIEX_PROFILE_KEYWORDS }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python TIEX_MONEY_AI/scripts/scheduled_hunter.py
       - name: Upload scan report
