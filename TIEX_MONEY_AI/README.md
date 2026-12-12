@@ -13,7 +13,9 @@ Folder ini terpisah dari aplikasi Fish Hunter yang dipertahankan. Source/ZIP V1.
 ## Fitur backend
 
 - Opportunity Hunter: catat dan kelola kandidat peluang.
-- Hunter web search assistant: membuat pencarian web terbaru berdasarkan jenis tugas, Indonesia, dan perangkat; hasil dibuka di mesin pencari untuk diperiksa manual, bukan scraping otomatis.
+- Hunter live discovery: mengambil lowongan terbaru dari Jobicy public Jobs API (maksimal 100 listing dalam jendela 7 hari), menyaring kecocokan jenis tugas dan lokasi, lalu memberi skor penjelasan awal.
+- Hunter menampilkan sumber, lokasi, tanggal, gaji jika tersedia, petunjuk perangkat, dan tautan lowongan. Hasil worldwide/Asia tetap memerlukan verifikasi apakah Indonesia diterima.
+- Hasil tidak otomatis disimpan; pengguna dapat memilih Catat peluang untuk menyimpannya sebagai kandidat. Jobicy wajib disebut dan ditautkan sebagai sumber; cache 15 menit dan permintaan tidak lebih dari batas API.
 - Bukti: simpan tautan sumber pada kandidat.
 - Skor transparan untuk kelengkapan bukti, biaya, calon pembeli, dan status legal awal.
 - Status kandidat: new, researching, verified, rejected, archived.
@@ -26,6 +28,7 @@ Folder ini terpisah dari aplikasi Fish Hunter yang dipertahankan. Source/ZIP V1.
 
 - `GET /` — dashboard web.
 - `GET /health`, `GET /capabilities`.
+- `GET /hunter/v2/live-search?role=ai&device=phone&limit=30` — live public jobs with initial match ranking.
 - `POST /hunter/v2/candidates`, `GET /hunter/v2/candidates`.
 - `GET /hunter/v2/candidates/{id}`, `PATCH /hunter/v2/candidates/{id}/status`.
 - `POST /hunter/v2/candidates/{id}/feedback`, `GET /hunter/v2/learning`.
@@ -37,7 +40,8 @@ Folder ini terpisah dari aplikasi Fish Hunter yang dipertahankan. Source/ZIP V1.
 
 - Skor adalah kelengkapan informasi, bukan prediksi laba atau probabilitas sukses.
 - Feedback saat ini dihitung sebagai ringkasan; belum ada pelatihan model AI.
-- Belum ada pengambilan peluang dari internet secara otomatis atau auto-claim tugas.
+- Live discovery saat ini memakai satu sumber API publik (Jobicy); cakupan belum menyeluruh dan kegagalan sumber akan ditampilkan.
+- Belum ada auto-apply, auto-claim, atau pelaksanaan tugas otomatis. Aplikasi, verifikasi identitas, CAPTCHA/OTP, dan pengiriman hasil tetap di bawah kendali pengguna.
 - Pembayaran harus diperiksa manusia melalui bukti yang dapat dibuka.
 - Local-first dengan SQLite. Data tersimpan di `data/tiex_money_ai.db`.
 - Jangan memasukkan API key atau rahasia ke GitHub.
