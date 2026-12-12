@@ -12,7 +12,7 @@
 <button type="submit">Simpan peluang</button></form><p class="notice">Skor menunjukkan kelengkapan informasi, bukan prediksi keuntungan atau jaminan usaha berhasil.</p></section>
 <section class="panel"><div class="detailhead"><h2>Daftar peluang</h2><button class="secondary" id="refresh">Muat ulang</button></div><div id="list"><div class="empty">Memuat data...</div></div></section>
 <section class="panel" style="grid-column:1/-1"><div class="detailhead"><div><h2>Hunter Discovery • Indonesia</h2><p>Sumber peluang kerja digital yang dapat diperiksa.</p></div><button class="secondary" id="discoverRefresh">Cari sumber</button></div><label for="sourceFilter">Filter nama atau jenis pekerjaan</label><input id="sourceFilter" placeholder="Contoh: AI, microtask, foto..."><div id="sources"><div class="empty">Memuat direktori sumber...</div></div><p class="notice">Direktori terkurasi, bukan daftar lowongan live. Cek kelayakan, tugas, aturan, dan metode pencairan di akun resmi. Jangan membayar deposit untuk memperoleh pekerjaan.</p></section>
-<section class="panel" style="grid-column:1/-1"><div id="detail"><div class="empty">Pilih peluang dari daftar untuk melihat rincian dan riwayat.</div></div></section></main>
+<section class="panel" style="grid-column:1/-1"><h2>TIEX Wallet • Tujuan BCA</h2><p class="meta">Reward dari platform dicatat di sini. Status diterima hanya setelah Mama melihat kredit masuk di rekening BCA.</p><div id="bcaInfo" class="notice">Memuat instruksi BCA...</div><div class="grid" style="padding:0;grid-template-columns:1fr 1fr"><div><h2>Catat reward</h2><form id="walletForm"><label>Nama platform</label><input id="walletPlatform" required placeholder="Contoh: Adwa"><label>Nominal reward</label><input id="walletGross" type="number" min="1" step="0.01" required><label>Mata uang</label><select id="walletCurrency"><option>USD</option><option>IDR</option><option>EUR</option><option>GBP</option></select><label>Biaya platform (mata uang sama)</label><input id="walletFee" type="number" min="0" step="0.01" value="0"><label>Catatan</label><input id="walletNote" maxlength="500" placeholder="Contoh: payout diminta tanggal..."><button type="submit">Catat reward pending</button></form></div><div><h2>Riwayat pencairan</h2><div id="walletSummary" class="notice"></div><div id="walletRows"><p class="empty">Memuat riwayat...</p></div></div></div><p class="notice">Jangan masukkan nomor rekening lengkap, PIN, password, atau OTP ke catatan ini.</p></section><section class="panel" style="grid-column:1/-1"><div id="detail"><div class="empty">Pilih peluang dari daftar untuk melihat rincian dan riwayat.</div></div></section></main>
 <script>
 const $=id=>document.getElementById(id);let selected=null;
 async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});let data;try{data=await r.json()}catch{data={detail:'Respons server tidak terbaca'}}if(!r.ok)throw Error(data.detail||'Permintaan gagal');return data}
@@ -41,4 +41,17 @@ $('refresh').onclick=load;
 $('discoverRefresh').onclick=discover;
 load();
 discover();
+loadWallet();
+
+async function loadWallet(){
+ try{
+  const [info,rows,summary]=await Promise.all([api('/wallet/bca'),api('/wallet/entries'),api('/wallet/summary')]);
+  $('bcaInfo').innerHTML='<b>Bank tujuan:</b> BCA • <b>SWIFT:</b> '+esc(info.swift_code)+'<br>'+esc(info.beneficiary_name)+'<br>'+esc(info.security);
+  $('walletSummary').innerHTML='<b>Total terkonfirmasi masuk BCA:</b> Rp '+Number(summary.bca_received_total_idr).toLocaleString('id-ID')+'<br><b>Jumlah transaksi diterima:</b> '+summary.bca_received_count;
+  $('walletRows').innerHTML=rows.length?rows.map(x=>'<div class="item"><strong>'+esc(x.platform)+' • '+Number(x.gross_amount).toLocaleString('id-ID')+' '+esc(x.currency)+'</strong><div class="meta">Status: '+esc(x.status)+' • biaya: '+Number(x.fee_amount).toLocaleString('id-ID')+' '+esc(x.currency)+'</div>'+(x.status==='received'?'<p class="meta">Masuk BCA: Rp '+Number(x.net_amount_idr).toLocaleString('id-ID')+' • '+esc(x.received_at)+'</p>':'<div class="actions"><button data-received="'+esc(x.id)+'">Konfirmasi sudah masuk BCA</button></div>')+'</div>').join(''):'<p class="empty">Belum ada catatan reward.</p>';
+  document.querySelectorAll('[data-received]').forEach(b=>b.onclick=async()=>{const amount=prompt('Nominal rupiah yang benar-benar masuk ke BCA (angka saja):');if(!amount||!Number.isFinite(Number(amount))||Number(amount)<=0)return;const ref=prompt('Referensi mutasi (opsional, jangan masukkan data rahasia):')||'';try{await api('/wallet/entries/'+encodeURIComponent(b.dataset.received)+'/received',{method:'PATCH',body:JSON.stringify({net_amount_idr:Number(amount),bank_reference:ref})});await loadWallet()}catch(e){alert(e.message)}});
+ }catch(e){$('bcaInfo').textContent='Gagal memuat: '+e.message}
+}
+$('walletForm').onsubmit=async ev=>{ev.preventDefault();try{await api('/wallet/entries',{method:'POST',body:JSON.stringify({platform:$('walletPlatform').value,gross_amount:Number($('walletGross').value),currency:$('walletCurrency').value,fee_amount:Number($('walletFee').value),note:$('walletNote').value})});$('walletForm').reset();$('walletFee').value=0;await loadWallet()}catch(e){alert(e.message)}};
+
 </script></body></html>
