@@ -38,7 +38,7 @@ async def auto_scan(
     if not live.get("error"):
         for item in live.get("results", []):
             results.append({
-                "source": "Jobicy", "id": item.get("id"),
+                "source": "Jobicy", "provider": item.get("company") or "Perusahaan tidak dicantumkan", "id": item.get("id"),
                 "title": item.get("title"), "summary": item.get("excerpt") or "",
                 "url": item.get("url"), "reward": item.get("salary"),
                 "score": item.get("match_score", 0),
@@ -53,7 +53,7 @@ async def auto_scan(
         for item in jobbi.get("results", []):
             reward = item.get("reward") or {}
             results.append({
-                "source": "Jobbi", "id": item.get("id"),
+                "source": "Jobbi", "provider": item.get("source_board") or "Pemberi tugas tidak dicantumkan", "id": item.get("id"),
                 "title": item.get("title"), "summary": item.get("summary", ""),
                 "url": item.get("url"), "reward": reward,
                 "score": item.get("match_score", 0),
@@ -69,7 +69,7 @@ async def auto_scan(
             if budget is None:
                 budget = {"min": item.get("budget_min"), "max": item.get("budget_max")}
             results.append({
-                "source": "Dealwork", "id": item.get("id"),
+                "source": "Dealwork", "provider": item.get("client_name") or item.get("company") or "Klien tidak dicantumkan", "id": item.get("id"),
                 "title": item.get("title"), "summary": item.get("description", ""),
                 "url": item.get("url"), "reward": budget,
                 "score": 55 if item.get("ai_only") else 0,
