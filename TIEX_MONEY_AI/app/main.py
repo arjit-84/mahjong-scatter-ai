@@ -1,0 +1,66 @@
+"""TIEX Money AI V1.6 local-first API baseline."""
+import os, sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from uuid import uuid4
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+from .v16_engine import score_candidate
+
+DB_PATH = Path(os.getenv("TIEX_DB_PATH", "./data/tiex_money_ai.db"))
+app = FastAPI(title="TIEX Money AI", version="1.6.0", description="Local-first opportunity tracking and evidence review")
+
+@contextmanager
+def db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("CREATE TABLE IF NOT EXISTS candidates (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, evidence_count INTEGER NOT NULL, cost_known INTEGER NOT NULL, buyer_known INTEGER NOT NULL, legal_clear INTEGER NOT NULL, score INTEGER NOT NULL, risk TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new')")
+        conn.execute("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, candidate_id TEXT NOT NULL, outcome TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+        conn.commit()
+        yield conn
+    finally: conn.close()
+
+class CandidateIn(BaseModel):
+    title: str = Field(min_length=2, max_length=120)
+    description: str = Field(default="", max_length=2000)
+    evidence_count: int = Field(default=0, ge=0, le=100)
+    cost_known: bool = False
+    buyer_known: bool = False
+    legal_clear: bool = False
+
+class FeedbackIn(BaseModel):
+    outcome: str = Field(pattern="^(success|failed|pending)$")
+    note: str = Field(default="", max_length=1000)
+
+@app.get("/health")
+def health(): return {"status":"ok", "version":"1.6.0", "storage":"sqlite"}
+
+@app.get("/capabilities")
+def capabilities(): return {"features":["candidate_tracking","explainable_completeness_score","feedback_log","learning_summary"], "limitations":["score_is_not_profit_probability","feedback_summary_is_not_model_training","no_external_market_data"]}
+
+@app.post("/hunter/v2/candidates")
+def create_candidate(payload: CandidateIn):
+    s=score_candidate(evidence_count=payload.evidence_count,cost_known=payload.cost_known,buyer_known=payload.buyer_known,legal_clear=payload.legal_clear)
+    cid=str(uuid4())
+    with db() as c: c.execute("INSERT INTO candidates VALUES (?,?,?,?,?,?,?,?,?,'new')",(cid,payload.title,payload.description,payload.evidence_count,int(payload.cost_known),int(payload.buyer_known),int(payload.legal_clear),s.value,s.risk))
+    return {"id":cid,"title":payload.title,"score":s.value,"risk":s.risk,"reasons":s.reasons,"status":"new"}
+
+@app.get("/hunter/v2/candidates")
+def list_candidates():
+    with db() as c: rows=c.execute("SELECT id,title,description,score,risk,status FROM candidates ORDER BY rowid DESC").fetchall()
+    return [dict(r) for r in rows]
+
+@app.post("/hunter/v2/candidates/{candidate_id}/feedback")
+def add_feedback(candidate_id: str, payload: FeedbackIn):
+    with db() as c:
+        if not c.execute("SELECT 1 FROM candidates WHERE id=?",(candidate_id,)).fetchone(): raise HTTPException(404,"Candidate not found")
+        c.execute("INSERT INTO feedback(candidate_id,outcome,note) VALUES (?,?,?)",(candidate_id,payload.outcome,payload.note))
+    return {"saved":True,"candidate_id":candidate_id,"outcome":payload.outcome}
+
+@app.get("/hunter/v2/learning")
+def learning_summary():
+    with db() as c: rows=c.execute("SELECT outcome,COUNT(*) AS count FROM feedback GROUP BY outcome").fetchall()
+    counts={r["outcome"]:r["count"] for r in rows}
+    return {"feedback_count":sum(counts.values()),"outcomes":counts,"learning_mode":"feedback_counters_only","model_training":False}
