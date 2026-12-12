@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, HttpUrl
 from .v16_engine import score_candidate
 from .live_hunter import router as live_hunter_router
 from .agent_gig_hunter import router as agent_gig_hunter_router
+from .dealwork_hunter import router as dealwork_hunter_router
 from .auto_apply import evaluate_submission
 
 DB_PATH = Path(os.getenv("TIEX_DB_PATH", "./data/tiex_money_ai.db"))
@@ -21,6 +22,7 @@ app = FastAPI(title="TIEX Money AI", version="1.6.0",
               description="Local-first opportunity tracking, evidence review and payment verification")
 app.include_router(live_hunter_router)
 app.include_router(agent_gig_hunter_router)
+app.include_router(dealwork_hunter_router)
 
 DISCOVERY_SOURCES = [
     {"id":"adwa","name":"Adwa Data Solutions","category":"AI data collection","url":"https://adwadatasolutions.com/id/contribute/indonesia","country_status":"Halaman khusus kontributor Indonesia tersedia","payout":"Metode ditentukan saat pendaftaran: transfer bank, mobile money jika tersedia, Payoneer, Wise, PayPal atau USDC","cost":"Gratis; tidak membayar untuk bergabung atau memperoleh tugas","device":"HP atau laptop","note":"Foto/video, rekaman suara, transkripsi, dan pemeriksaan jawaban AI. Bayaran untuk tugas yang disetujui; pencairan disebut 3 hari kerja setelah permintaan.","automation_policy":"Ikuti instruksi tugas. Jangan mengirim hasil otomatis atau palsu.","source_level":"Halaman resmi Indonesia","source_checked":"2026-12-12","eligibility":"Halaman Indonesia menyebut usia 18+; tugas tetap bergantung bahasa dan ketersediaan."},
@@ -135,12 +137,13 @@ def health():
 @app.get("/capabilities")
 def capabilities():
     return {
-        "features": ["mobile_dashboard", "curated_discovery_directory", "live_public_job_search", "live_ai_agent_gig_index", "explainable_job_match_ranking",
+        "features": ["mobile_dashboard", "curated_discovery_directory", "live_public_job_search", "live_ai_agent_gig_index", "dealwork_ai_only_job_discovery", "explainable_job_match_ranking",
                      "opportunity_tracking", "evidence_links", "candidate_status_workflow",
                      "explainable_completeness_score", "feedback_log",
                      "manual_payment_verification", "audit_log", "safe_auto_apply_adapter_gate"],
         "limitations": ["discovery_directory_is_curated_not_live_scraping", "live_search_uses_jobicy_public_api_and_requires_manual_review",
                         "jobbi_is_read_only_index_and_does_not_claim_verify_or_pay_gigs",
+                        "dealwork_connector_is_read_only_and_never_bids_or_claims",
                         "score_is_not_profit_probability",
                         "feedback_summary_is_not_model_training",
                         "payment_verification_requires_human_confirmation",
