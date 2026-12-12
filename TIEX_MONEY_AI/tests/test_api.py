@@ -15,7 +15,7 @@ def test_dashboard_serves_mobile_ui():
     assert response.status_code == 200
     assert "TIEX Money AI" in response.text
     assert "createForm" in response.text
-    assert "Pencarian peluang terbaru" in response.text
+    assert "Hunter Otomatis" in response.text
     assert "runLiveSearch" in response.text
 
 
