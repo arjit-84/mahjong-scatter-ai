@@ -16,6 +16,7 @@ from .agent_gig_hunter import router as agent_gig_hunter_router
 from .dealwork_hunter import router as dealwork_hunter_router
 from .makefun_hunter import router as makefun_hunter_router
 from .auto_hunter import router as auto_hunter_router
+from .task_workbench import router as task_workbench_router
 from .auto_apply import evaluate_submission
 
 DB_PATH = Path(os.getenv("TIEX_DB_PATH", "./data/tiex_money_ai.db"))
@@ -27,6 +28,7 @@ app.include_router(agent_gig_hunter_router)
 app.include_router(dealwork_hunter_router)
 app.include_router(makefun_hunter_router)
 app.include_router(auto_hunter_router)
+app.include_router(task_workbench_router)
 
 DISCOVERY_SOURCES = [
     {"id":"adwa","name":"Adwa Data Solutions","category":"AI data collection","url":"https://adwadatasolutions.com/id/contribute/indonesia","country_status":"Halaman khusus kontributor Indonesia tersedia","payout":"Metode ditentukan saat pendaftaran: transfer bank, mobile money jika tersedia, Payoneer, Wise, PayPal atau USDC","cost":"Gratis; tidak membayar untuk bergabung atau memperoleh tugas","device":"HP atau laptop","note":"Foto/video, rekaman suara, transkripsi, dan pemeriksaan jawaban AI. Bayaran untuk tugas yang disetujui; pencairan disebut 3 hari kerja setelah permintaan.","automation_policy":"Ikuti instruksi tugas. Jangan mengirim hasil otomatis atau palsu.","source_level":"Halaman resmi Indonesia","source_checked":"2026-12-12","eligibility":"Halaman Indonesia menyebut usia 18+; tugas tetap bergantung bahasa dan ketersediaan."},
