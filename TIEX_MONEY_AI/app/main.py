@@ -6,11 +6,13 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from .v16_engine import score_candidate
 
 DB_PATH = Path(os.getenv("TIEX_DB_PATH", "./data/tiex_money_ai.db"))
+DASHBOARD_PATH = Path(__file__).resolve().parent.parent / "dashboard" / "index.html"
 STATUSES = {"new", "researching", "verified", "rejected", "archived"}
 app = FastAPI(title="TIEX Money AI", version="1.6.0",
               description="Local-first opportunity tracking and evidence review")
@@ -60,6 +62,11 @@ class StatusIn(BaseModel):
     status: str = Field(pattern="^(new|researching|verified|rejected|archived)$")
 
 
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(DASHBOARD_PATH)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "version": "1.6.0", "storage": "sqlite"}
@@ -68,9 +75,9 @@ def health():
 @app.get("/capabilities")
 def capabilities():
     return {
-        "features": ["candidate_tracking", "candidate_status_workflow",
-                     "explainable_completeness_score", "feedback_log",
-                     "learning_summary"],
+        "features": ["mobile_dashboard", "candidate_tracking",
+                     "candidate_status_workflow", "explainable_completeness_score",
+                     "feedback_log", "learning_summary"],
         "limitations": ["score_is_not_profit_probability",
                         "feedback_summary_is_not_model_training",
                         "no_external_market_data"],
