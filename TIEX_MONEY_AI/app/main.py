@@ -56,6 +56,11 @@ def db():
             id INTEGER PRIMARY KEY AUTOINCREMENT, entity_type TEXT NOT NULL,
             entity_id TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS user_profile (
+            id INTEGER PRIMARY KEY CHECK (id=1), display_name TEXT NOT NULL DEFAULT '',
+            country TEXT NOT NULL DEFAULT 'Indonesia', languages TEXT NOT NULL DEFAULT '',
+            skills TEXT NOT NULL DEFAULT '', experience TEXT NOT NULL DEFAULT '',
+            device TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         conn.execute("""CREATE TABLE IF NOT EXISTS wallet_ledger (
             id TEXT PRIMARY KEY, platform TEXT NOT NULL, gross_amount REAL NOT NULL,
             currency TEXT NOT NULL, fee_amount REAL NOT NULL DEFAULT 0,
@@ -368,3 +373,39 @@ def wallet_summary():
             "bca_received_count":received["count"],
             "bca_received_total_idr":received["total_idr"],
             "note":"Only manually confirmed BCA credits are included in received total."}
+
+
+class ProfileIn(BaseModel):
+    display_name: str = Field(default="", max_length=100)
+    country: str = Field(default="Indonesia", max_length=80)
+    languages: str = Field(default="", max_length=300)
+    skills: str = Field(default="", max_length=1000)
+    experience: str = Field(default="", max_length=1500)
+    device: str = Field(default="", max_length=200)
+
+
+@app.get("/profile")
+def get_profile():
+    with db() as conn:
+        row = conn.execute("SELECT * FROM user_profile WHERE id=1").fetchone()
+    return dict(row) if row else {
+        "display_name": "", "country": "Indonesia", "languages": "",
+        "skills": "", "experience": "", "device": ""
+    }
+
+
+@app.put("/profile")
+def save_profile(payload: ProfileIn):
+    with db() as conn:
+        conn.execute("""INSERT INTO user_profile
+            (id,display_name,country,languages,skills,experience,device,updated_at)
+            VALUES (1,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+            ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name,
+            country=excluded.country,languages=excluded.languages,skills=excluded.skills,
+            experience=excluded.experience,device=excluded.device,
+            updated_at=CURRENT_TIMESTAMP""",
+            (payload.display_name.strip(), payload.country.strip() or "Indonesia",
+             payload.languages.strip(), payload.skills.strip(),
+             payload.experience.strip(), payload.device.strip()))
+        audit(conn, "profile", "1", "profile_saved", "Non-sensitive application profile")
+    return {"saved": True, "message": "Profil umum tersimpan secara lokal."}
