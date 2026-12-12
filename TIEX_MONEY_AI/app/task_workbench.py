@@ -56,13 +56,19 @@ def prepare(brief: str, platform: str):
         f"Status pemeriksaan: {status}",
         "",
         "CATATAN RISIKO",
-        *(f"- {x}" for x in flags) if flags else ["- Tidak ada kata kunci risiko yang terdeteksi; ini bukan jaminan aman."],
+    ]
+    package.extend([f"- {x}" for x in flags] if flags else
+                   ["- Tidak ada kata kunci risiko yang terdeteksi; ini bukan jaminan aman."])
+    package.extend([
         "",
         "RINGKASAN BRIEF",
         "- Instruksi asli tetap menjadi sumber utama. Jangan mengarang fakta atau hasil.",
         "",
         "DAFTAR PERSYARATAN YANG TERDETEKSI",
-        *(f"- {x['label']}: {x['text']}" for x in requirements) if requirements else ["- Belum ada tenggat/format/jumlah/kriteria/pembayaran yang berhasil dikenali."],
+    ])
+    package.extend([f"- {x['label']}: {x['text']}" for x in requirements] if requirements else
+                   ["- Belum ada tenggat/format/jumlah/kriteria/pembayaran yang berhasil dikenali."])
+    package.extend([
         "",
         "KERANGKA KERJA SETELAH DIIZINKAN",
         "1. Konfirmasi ruang lingkup, tenggat, format, dan kriteria penerimaan.",
@@ -74,7 +80,7 @@ def prepare(brief: str, platform: str):
         "KEPUTUSAN BERIKUTNYA",
         action,
         "TIEX belum membuat akun, mengikuti tes, mengirim pekerjaan, mengklaim tugas, atau membayar biaya.",
-    ]
+    ])
     return {"platform": platform, "status": status, "risk_flags": flags,
             "requirements": requirements, "next_action": action,
             "work_package": "\n".join(package),
