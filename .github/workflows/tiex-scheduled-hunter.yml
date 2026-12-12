@@ -16,6 +16,7 @@ on:
         default: ai
 permissions:
   contents: read
+  issues: write
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -24,9 +25,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Scan public job listings
+      - name: Scan public job listings and create new-listing alerts
         env:
           TIEX_ROLE: ${{ inputs.role || 'ai' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python TIEX_MONEY_AI/scripts/scheduled_hunter.py
       - name: Upload scan report
         uses: actions/upload-artifact@v4
