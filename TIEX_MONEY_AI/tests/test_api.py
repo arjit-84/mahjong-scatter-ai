@@ -162,3 +162,20 @@ def test_wallet_entry_not_found(tmp_path, monkeypatch):
         "net_amount_idr": 100000,
     })
     assert response.status_code == 404
+
+
+def test_profile_saved_and_reused_locally(tmp_path, monkeypatch):
+    import app.main as module
+    monkeypatch.setattr(module, "DB_PATH", tmp_path / "profile.db")
+    saved = client.put("/profile", json={
+        "display_name": "Contoh Pengguna", "country": "Indonesia",
+        "languages": "Indonesia, English dasar",
+        "skills": "transkripsi, riset web",
+        "experience": "Pengalaman administrasi",
+        "device": "Android",
+    })
+    assert saved.status_code == 200
+    profile = client.get("/profile")
+    assert profile.status_code == 200
+    assert profile.json()["display_name"] == "Contoh Pengguna"
+    assert profile.json()["skills"] == "transkripsi, riset web"
