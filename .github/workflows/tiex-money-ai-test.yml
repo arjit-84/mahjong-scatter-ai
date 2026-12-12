@@ -4,6 +4,7 @@ on:
     paths:
       - 'TIEX_MONEY_AI/**'
       - '.github/workflows/tiex-money-ai-test.yml'
+      - '.github/workflows/tiex-scheduled-hunter.yml'
   pull_request:
     paths:
       - 'TIEX_MONEY_AI/**'
