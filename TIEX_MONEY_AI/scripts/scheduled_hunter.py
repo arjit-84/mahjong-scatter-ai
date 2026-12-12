@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import subprocess
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -62,6 +63,43 @@ def main():
         "results": results[:50],
         "notice": "Discovery only. Worldwide/Asia does not guarantee Indonesia eligibility. No applications are submitted."
     }
+    # Create one GitHub issue per genuinely new listing URL. Existing issues are the deduplication ledger.
+    # GitHub notifications depend on the repository owner's watch/notification settings.
+    token = os.getenv("GITHUB_TOKEN")
+    new_alerts = []
+    if token:
+        env = dict(os.environ, GH_TOKEN=token)
+        existing = subprocess.run(
+            ["gh", "issue", "list", "--state", "all", "--limit", "1000", "--json", "body", "--jq", ".[].body"],
+            capture_output=True, text=True, env=env, check=False
+        )
+        known_bodies = existing.stdout if existing.returncode == 0 else ""
+        for item in results:
+            link = str(item.get("url") or "")
+            if not link.startswith("https://jobicy.com/") or link in known_bodies:
+                continue
+            title = (item.get("title") or "New listing")[:150]
+            body = "\\n".join([
+                "TIEX menemukan listing publik baru. Ini hanya pemberitahuan untuk ditinjau manusia.",
+                "",
+                f"- **Judul:** {title}",
+                f"- **Perusahaan:** {item.get('company') or 'Tidak disebut'}",
+                f"- **Lokasi:** {item.get('location') or 'Tidak disebut'}",
+                f"- **Terbit:** {item.get('published_at') or 'Tidak disebut'}",
+                f"- **Tautan sumber:** {link}",
+                "",
+                "**Sebelum melamar:** pastikan Indonesia diterima, lowongan masih aktif, perangkat cocok, payout jelas, tidak ada biaya/deposit, dan aturan tugas mengizinkan cara kerja yang akan digunakan.",
+                "",
+                "TIEX tidak melamar atau mengirim data pribadi secara otomatis."
+            ])
+            created = subprocess.run(
+                ["gh", "issue", "create", "--title", f"TIEX opportunity: {title}", "--body", body],
+                capture_output=True, text=True, env=env, check=False
+            )
+            if created.returncode == 0:
+                new_alerts.append({"title": title, "url": link, "issue": created.stdout.strip()})
+    report["new_alerts_created"] = len(new_alerts)
+    report["alerts"] = new_alerts
     Path("hunter-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = [
         "# TIEX Scheduled Hunter Report",
@@ -69,6 +107,7 @@ def main():
         f"- Checked (UTC): {checked}",
         f"- Role filter: {role}",
         f"- Matching public listings: {len(results)}",
+        f"- New GitHub alerts created: {len(new_alerts)}",
         "- Source: [Jobicy public API](https://jobicy.com/jobs-rss-feed)",
         "",
         "> Discovery only. Verify Indonesia eligibility, active status, device requirements, payout and task rules on the official listing. No applications are submitted.",
