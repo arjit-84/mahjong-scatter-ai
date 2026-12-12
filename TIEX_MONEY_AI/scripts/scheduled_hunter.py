@@ -19,7 +19,7 @@ TERMS = {
 REGIONS = ["indonesia", "worldwide", "anywhere", "global", "asia", "apac"]
 
 def plain(value):
-    return re.sub(r"\\s+", " ", unescape(re.sub(r"<[^>]+>", " ", str(value or "")))).strip()
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", str(value or "")))).strip()
 
 def main():
     role = os.getenv("TIEX_ROLE", "ai").lower()
@@ -109,7 +109,7 @@ def main():
             if item.get("match_score", 0) < 50 or not link.startswith("https://jobicy.com/") or link in known_bodies:
                 continue
             title = (item.get("title") or "New listing")[:150]
-            body = "\\n".join([
+            body = "\n".join([
                 "TIEX menemukan listing publik baru. Ini hanya pemberitahuan untuk ditinjau manusia.",
                 "",
                 f"- **Judul:** {title}",
