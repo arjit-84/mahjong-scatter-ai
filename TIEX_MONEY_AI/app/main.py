@@ -17,6 +17,14 @@ DASHBOARD_PATH = Path(__file__).resolve().parent.parent / "dashboard" / "index.h
 app = FastAPI(title="TIEX Money AI", version="1.6.0",
               description="Local-first opportunity tracking, evidence review and payment verification")
 
+DISCOVERY_SOURCES = [
+    {"id":"adwa","name":"Adwa Data Solutions","category":"AI data collection","url":"https://adwadatasolutions.com/contribute/indonesia","country_status":"Indonesia page published","payout":"Bank transfer, mobile money where available, Payoneer, Wise, PayPal or USDC; confirm at signup","cost":"Free to join; no task fee","device":"Phone or laptop","note":"Photo/video, voice recording, transcription and AI answer checking. Task availability varies.","source_level":"Official Indonesia page"},
+    {"id":"outlier","name":"Outlier","category":"AI evaluation and writing","url":"https://app.outlier.ai/opportunities/4485700005","country_status":"Indonesia listed on some role pages; role-specific","payout":"PayPal or AirTM on the listed role; check account/project terms","cost":"No joining deposit stated; identity and skill checks apply","device":"Phone/laptop; role dependent","note":"Some language-specific roles list Indonesia. This linked example is Mandarin, so only apply if qualified; other roles may differ.","source_level":"Official role listing"},
+    {"id":"mindrift","name":"Mindrift","category":"AI training tasks","url":"https://mindrift.ai/welcome","country_status":"Check current project eligibility in account","payout":"Payoneer or Tipalti/PayPal depending on method; twice monthly","cost":"Free to join","device":"Some tasks on phone","note":"Accepted tasks only are paid; qualifications unlock specialized work.","source_level":"Official contributor page"},
+    {"id":"microworkers","name":"Microworkers","category":"Microtasks","url":"https://www.microworkers.com/faq.php","country_status":"International membership; task and withdrawal methods vary by country","payout":"USD; options and minimum depend on country/account; KYC required before withdrawal","cost":"Worker signup is free; never deposit to unlock tasks","device":"Browser on phone or computer","note":"Read each task carefully; fake proof, spam and prohibited activity risk account termination.","source_level":"Official FAQ and guidelines"},
+    {"id":"crowdgen","name":"CrowdGen by Appen","category":"AI data projects","url":"https://crowdgen.com/","country_status":"Project and country availability must be checked after signup","payout":"Methods vary; platform says local currency options include bank transfer and payment providers","cost":"CrowdGen says it never asks contributors to pay to join projects","device":"Phone or laptop depending on project","note":"Most projects require qualification; no guarantee of an open project in Indonesia.","source_level":"Official platform FAQ"}
+]
+
 
 @contextmanager
 def db():
@@ -110,14 +118,27 @@ def health():
 @app.get("/capabilities")
 def capabilities():
     return {
-        "features": ["mobile_dashboard", "opportunity_tracking", "evidence_links",
-                     "candidate_status_workflow", "explainable_completeness_score",
-                     "feedback_log", "manual_payment_verification", "audit_log"],
-        "limitations": ["score_is_not_profit_probability",
+        "features": ["mobile_dashboard", "curated_discovery_directory",
+                     "opportunity_tracking", "evidence_links", "candidate_status_workflow",
+                     "explainable_completeness_score", "feedback_log",
+                     "manual_payment_verification", "audit_log"],
+        "limitations": ["discovery_directory_is_curated_not_live_scraping",
+                        "score_is_not_profit_probability",
                         "feedback_summary_is_not_model_training",
-                        "no_external_market_data_or_automatic_task_claiming",
                         "payment_verification_requires_human_confirmation"],
     }
+
+
+@app.get("/hunter/v2/discovery")
+def discover_sources(category: str | None = None):
+    items = DISCOVERY_SOURCES
+    if category:
+        term = category.casefold()
+        items = [item for item in items if term in item["category"].casefold()
+                 or term in item["name"].casefold()]
+    return {"country": "Indonesia", "mode": "curated_directory",
+            "count": len(items), "sources": items,
+            "notice": "This is a directory, not a live job feed. Check eligibility, terms, tasks and payout inside each official account before working."}
 
 
 @app.post("/hunter/v2/candidates")
