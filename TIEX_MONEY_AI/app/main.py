@@ -151,6 +151,34 @@ def auto_apply_status(platform: str = "unconfigured"):
     return evaluate_submission(platform=platform)
 
 
+@app.get("/hunter/v2/verified-leads")
+def verified_leads():
+    """Curated lead checked against an employer-hosted application page."""
+    return {
+        "checked_at": "2026-12-12",
+        "source": "TSMG official Lever careers page",
+        "count": 1,
+        "results": [{
+            "id": "tsmg-audio-transcription-indonesian",
+            "title": "Audio Transcription Specialist (Indonesian language)",
+            "company": "TSMG",
+            "location": "Remote in Indonesia",
+            "work_type": "Full time or Part time",
+            "pay": "Paid per validated work completed; rate not stated on listing",
+            "requirements": ["English B2", "Indonesian B2", "Good listening and typing", "Reliable internet and computer access"],
+            "tasks": ["Listen to recorded audio", "Transcribe accurately", "Review and correct transcripts"],
+            "fit_note": "Komputer/laptop dan kemampuan bahasa Inggris B2 diminta. Kelayakan perangkat HP saja belum terkonfirmasi.",
+            "apply_url": "https://jobs.lever.co/tsmg/42cd38d4-0a6f-4f8a-b1a9-d81c8303e4da/apply",
+            "source_url": "https://jobs.lever.co/tsmg/",
+            "status": "Listed on employer-hosted careers page at check time; confirm still open before applying",
+            "application_cost": "Employer application page; no application fee stated",
+            "auto_apply_supported": False,
+            "review_required": True
+        }],
+        "notice": "Lead discovery only. No application submitted; verify current availability, qualifications and terms on employer page."
+    }
+
+
 @app.get("/hunter/v2/discovery")
 def discover_sources(category: str | None = None):
     items = DISCOVERY_SOURCES
