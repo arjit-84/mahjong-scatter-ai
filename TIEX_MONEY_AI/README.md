@@ -13,6 +13,7 @@ Folder ini terpisah dari aplikasi Fish Hunter yang dipertahankan. Source/ZIP V1.
 ## Fitur backend
 
 - Opportunity Hunter: catat dan kelola kandidat peluang.
+- Hunter web search assistant: membuat pencarian web terbaru berdasarkan jenis tugas, Indonesia, dan perangkat; hasil dibuka di mesin pencari untuk diperiksa manual, bukan scraping otomatis.
 - Bukti: simpan tautan sumber pada kandidat.
 - Skor transparan untuk kelengkapan bukti, biaya, calon pembeli, dan status legal awal.
 - Status kandidat: new, researching, verified, rejected, archived.
