@@ -197,15 +197,17 @@ function buildDailyQueue(){
  }).catch(e=>{$('dailyQueueStatus').textContent='Gagal menyusun prioritas: '+e.message;}).finally(()=>{button.disabled=false;});
 }
 $('buildDailyQueue').onclick=buildDailyQueue;
-function buildTaskPlan(){
- const raw=$('taskBrief').value.trim();const platform=$('taskPlatform').value.trim()||$('workerSource').selectedOptions[0]?.textContent||'Belum disebut';
+async function buildTaskPlan(){
+ const raw=$('taskBrief').value.trim();
+ const platform=$('taskPlatform').value.trim()||$('workerSource').selectedOptions[0]?.textContent||'Belum disebut';
  if(raw.length<30){$('taskStatus').textContent='Instruksi terlalu singkat. Tempel deskripsi tugas yang cukup lengkap.';return;}
- const t=raw.toLowerCase();const flags=[];
- const rules=[[/\b(use|using|must use) ai|generative ai|chatgpt|automated tool|automation prohibited|do not use ai|no ai\b/i,'Ada petunjuk aturan AI/otomatisasi. Baca konteks lengkap; jangan gunakan AI untuk menghasilkan jawaban bila dilarang.'],[/\b(test|assessment|exam|qualification|screening)\b/i,'Terdeteksi tes/kualifikasi. Kerjakan sendiri sesuai aturan; TIEX tidak akan menjawab tes atas nama pengguna.'],[/\b(deposit|pay.*fee|registration fee|buy.*account|top up|transfer.*unlock)\b/i,'Waspada biaya/deposit untuk membuka tugas. Jangan bayar sebelum verifikasi independen; peluang kerja normal tidak semestinya meminta uang untuk membuka pekerjaan.'],[/\b(password|otp|one.time.password|bank account|identity document|passport|national id)\b/i,'Instruksi mungkin meminta data sensitif. Jangan tempel atau kirim password, OTP, PIN, atau dokumen identitas melalui chat.'],[/\b(review|rating|like|subscribe|comment|click)\b/i,'Tugas interaksi/review: pastikan tidak meminta ulasan palsu, spam, manipulasi rating, atau aktivitas yang melanggar aturan platform.'],[/\b(client data|customer data|personal data|confidential|nda|private information)\b/i,'Ada kemungkinan data rahasia/pribadi. Pastikan izin, dasar pemrosesan, dan kebijakan kerahasiaan sebelum mengunggah atau membagikannya.']];
- for(const [re,msg] of rules){if(re.test(t))flags.push(msg)}
- const steps=['1. Buka halaman resmi tugas dan pastikan pemberi tugas serta domainnya benar.','2. Baca syarat negara, perangkat, tenggat, bayaran, metode payout, dan kriteria penerimaan.','3. Cocokkan setiap aturan penggunaan AI/alat otomatis dengan kebijakan platform. Jika tidak jelas, tanyakan ke pemberi tugas sebelum mulai.','4. Pecah instruksi menjadi keluaran kecil; catat format file, jumlah item, bahasa, dan standar kualitas.','5. Kerjakan sendiri sesuai aturan. Jangan mengarang data, identitas, pengalaman, atau bukti pengerjaan.','6. Periksa ulang hasil terhadap instruksi, lalu kirim hanya melalui kanal resmi yang diizinkan.','7. Simpan bukti pengiriman dan catat reward sebagai pending; tandai diterima hanya setelah pembayaran benar-benar masuk.'];
- const out=['TIEX TASK REVIEW','Platform: '+platform,'','HASIL PEMERIKSAAN AWAL',flags.length?flags.map((x,i)=>(i+1)+'. PERHATIAN: '+x).join('\n'):'Belum terdeteksi kata kunci risiko otomatis. Ini bukan jaminan tugas aman; baca seluruh aturan.','','LANGKAH KERJA',steps.join('\n'),'','RINGKASAN INSTRUKSI (teks asli)','Instruksi disimpan hanya di kolom ini pada tampilan saat ini; periksa kembali detail tugas sebelum mulai.','', 'Catatan: pemeriksaan ini berbasis kata kunci, bukan keputusan hukum atau verifikasi pemberi kerja.'];
- $('taskPlan').value=out.join('\n');$('taskStatus').textContent='Pemeriksaan selesai. '+flags.length+' catatan perhatian ditemukan. Baca rencana dan verifikasi aturan resmi sebelum bekerja.';
+ const button=$('analyzeTask');button.disabled=true;$('taskStatus').textContent='TIEX sedang memeriksa aturan dan menyiapkan kerangka kerja...';
+ try{
+  const d=await api('/worker/task/prepare',{method:'POST',body:JSON.stringify({platform,brief:raw})});
+  $('taskPlan').value=d.work_package;
+  $('taskStatus').textContent='Pemeriksaan: '+d.status+' • '+d.risk_flags.length+' catatan risiko. '+d.next_action;
+ }catch(e){$('taskStatus').textContent='Gagal memeriksa tugas: '+e.message;}
+ finally{button.disabled=false;}
 }
 $('analyzeTask').onclick=buildTaskPlan;
 $('copyTaskPlan').onclick=async()=>{const v=$('taskPlan').value;if(!v){$('taskStatus').textContent='Periksa tugas terlebih dahulu.';return;}try{await navigator.clipboard.writeText(v);$('taskStatus').textContent='Rencana disalin.';}catch(e){$('taskStatus').textContent='Clipboard tidak tersedia; pilih teks rencana lalu salin manual.';}};
