@@ -181,3 +181,34 @@ def test_profile_saved_and_reused_locally(tmp_path, monkeypatch):
     assert profile.status_code == 200
     assert profile.json()["display_name"] == "Contoh Pengguna"
     assert profile.json()["skills"] == "transkripsi, riset web"
+
+
+
+def test_live_hunter_filters_and_scores_public_jobs(monkeypatch):
+    import time
+    import app.live_hunter as hunter
+    monkeypatch.setitem(hunter._CACHE, "at", time.time())
+    monkeypatch.setitem(hunter._CACHE, "jobs", [{
+        "id": 123, "jobTitle": "Indonesian AI Data Annotator",
+        "companyName": "Example Labs", "jobGeo": "Indonesia",
+        "jobExcerpt": "Review and label Indonesian language data for AI.",
+        "jobDescription": "Remote task. Smartphone or computer may be used.",
+        "url": "https://jobicy.com/jobs/example-annotator",
+        "pubDate": "2026-12-11T10:00:00Z",
+        "salaryMin": 10, "salaryMax": 20,
+        "salaryCurrency": "USD", "salaryPeriod": "hourly",
+    }])
+    response = client.get("/hunter/v2/live-search?role=ai&device=phone")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["mode"] == "live_public_api"
+    assert data["count"] == 1
+    assert data["results"][0]["company"] == "Example Labs"
+    assert data["results"][0]["region_status"] == "perlu_verifikasi"
+    assert data["results"][0]["match_score"] > 0
+    assert data["results"][0]["source"] == "Jobicy"
+
+
+def test_live_hunter_rejects_invalid_filters():
+    assert client.get("/hunter/v2/live-search?role=unknown").status_code == 422
+    assert client.get("/hunter/v2/live-search?device=drone").status_code == 422
