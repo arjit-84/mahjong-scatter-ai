@@ -1,0 +1,38 @@
+name: TIEX Scheduled Hunter
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      role:
+        description: 'Jenis peluang yang dicari'
+        required: false
+        type: choice
+        options:
+          - ai
+          - transcription
+          - data
+          - photo
+        default: ai
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Scan public job listings
+        env:
+          TIEX_ROLE: ${{ inputs.role || 'ai' }}
+        run: python TIEX_MONEY_AI/scripts/scheduled_hunter.py
+      - name: Upload scan report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiex-hunter-report
+          path: |
+            hunter-report.md
+            hunter-report.json
+          retention-days: 14
