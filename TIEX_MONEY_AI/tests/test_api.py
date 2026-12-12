@@ -20,7 +20,6 @@ def test_dashboard_serves_mobile_ui():
 def test_candidate_feedback_and_learning(tmp_path, monkeypatch):
     import app.main as module
     monkeypatch.setattr(module, "DB_PATH", tmp_path / "test.db")
-
     created = client.post("/hunter/v2/candidates", json={
         "title": "Peluang usaha", "description": "uji",
         "evidence_count": 2, "cost_known": True,
@@ -28,14 +27,12 @@ def test_candidate_feedback_and_learning(tmp_path, monkeypatch):
     })
     assert created.status_code == 200
     candidate_id = created.json()["id"]
-
     assert client.get("/hunter/v2/candidates").status_code == 200
     feedback = client.post(
         f"/hunter/v2/candidates/{candidate_id}/feedback",
         json={"outcome": "pending", "note": "perlu cek"},
     )
     assert feedback.status_code == 200
-
     detail = client.get(f"/hunter/v2/candidates/{candidate_id}")
     assert detail.status_code == 200
     assert detail.json()["feedback"][0]["outcome"] == "pending"
@@ -45,7 +42,6 @@ def test_candidate_feedback_and_learning(tmp_path, monkeypatch):
 def test_candidate_status_workflow(tmp_path, monkeypatch):
     import app.main as module
     monkeypatch.setattr(module, "DB_PATH", tmp_path / "status.db")
-
     created = client.post("/hunter/v2/candidates", json={"title": "Calon usaha"})
     candidate_id = created.json()["id"]
     changed = client.patch(
@@ -56,10 +52,45 @@ def test_candidate_status_workflow(tmp_path, monkeypatch):
     assert client.get(f"/hunter/v2/candidates/{candidate_id}").json()["status"] == "researching"
 
 
+def test_payment_requires_manual_confirmation_and_audit(tmp_path, monkeypatch):
+    import app.main as module
+    monkeypatch.setattr(module, "DB_PATH", tmp_path / "payment.db")
+    candidate = client.post("/hunter/v2/candidates", json={"title": "Task data"})
+    candidate_id = candidate.json()["id"]
+    payment = client.post("/hunter/v2/payments", json={
+        "candidate_id": candidate_id, "amount": 150000, "currency": "IDR",
+        "reward_kind": "cash", "evidence_url": "https://example.com/bukti",
+    })
+    assert payment.status_code == 200
+    payment_id = payment.json()["id"]
+    blocked = client.patch(f"/hunter/v2/payments/{payment_id}/verify", json={
+        "status": "verified", "manual_confirmation": False,
+    })
+    assert blocked.status_code == 400
+    approved = client.patch(f"/hunter/v2/payments/{payment_id}/verify", json={
+        "status": "verified", "manual_confirmation": True, "note": "Sudah dicek manual",
+    })
+    assert approved.status_code == 200
+    assert client.get("/hunter/v2/payments?status=verified").json()[0]["id"] == payment_id
+    actions = [x["action"] for x in client.get("/hunter/v2/audit").json()]
+    assert "recorded_pending" in actions
+    assert "manually_verified" in actions
+
+
+def test_evidence_urls_saved(tmp_path, monkeypatch):
+    import app.main as module
+    monkeypatch.setattr(module, "DB_PATH", tmp_path / "evidence.db")
+    created = client.post("/hunter/v2/candidates", json={
+        "title": "Peluang bukti", "evidence_urls": ["https://example.com/source"],
+    })
+    assert created.status_code == 200
+    detail = client.get(f"/hunter/v2/candidates/{created.json()['id']}")
+    assert detail.json()["evidence_urls"] == ["https://example.com/source"]
+
+
 def test_missing_candidate_routes_return_404(tmp_path, monkeypatch):
     import app.main as module
     monkeypatch.setattr(module, "DB_PATH", tmp_path / "missing.db")
-
     feedback = client.post(
         "/hunter/v2/candidates/not-found/feedback",
         json={"outcome": "failed"},
