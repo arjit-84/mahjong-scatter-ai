@@ -28,6 +28,8 @@ def main():
         device = "any"
     if role not in TERMS:
         role = "ai"
+    # Non-sensitive, user-approved keywords only; never read credentials or identity data.
+    profile_keywords = [part.strip().lower() for part in os.getenv("TIEX_PROFILE_KEYWORDS", "").split(",") if part.strip()][:20]
     query = urllib.parse.urlencode({"count": 100, "geo": "indonesia"})
     url = "https://jobicy.com/api/jobs?" + query
     request = urllib.request.Request(url, headers={"User-Agent": "TIEX-Money-AI/2.0 public read-only job discovery"})
@@ -69,6 +71,10 @@ def main():
         if job.get("salaryMin") or job.get("salaryMax"):
             score += 5
             reasons.append("Informasi gaji dicantumkan")
+        profile_hits = [keyword for keyword in profile_keywords if keyword in haystack]
+        if profile_hits:
+            score += min(15, len(profile_hits) * 5)
+            reasons.append("Kata kunci profil cocok: " + ", ".join(profile_hits[:3]))
         results.append({
             "match_score": min(score, 100),
             "match_reasons": reasons,
@@ -89,6 +95,8 @@ def main():
         "source_url": "https://jobicy.com/jobs-rss-feed",
         "checked_at": checked,
         "role": role,
+        "profile_keywords_used": profile_keywords,
+        "profile_match_enabled": bool(profile_keywords),
         "count": len(results),
         "results": results[:50],
         "notice": "Discovery only. Worldwide/Asia does not guarantee Indonesia eligibility. No applications are submitted."
