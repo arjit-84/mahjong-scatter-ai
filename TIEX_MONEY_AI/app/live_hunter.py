@@ -13,7 +13,7 @@ CACHE_SECONDS = 900
 API_URL = "https://jobicy.com/api/jobs"
 
 ROLE_TERMS = {
-    "ai": ["ai trainer", "ai evaluator", "data annotation", "ai training", "llm", "language specialist", "annotation", "machine learning"],
+    "ai": ["ai trainer", "ai evaluator", "data annotation", "ai training", "llm", "language specialist", "annotation", "annotator", "data annotator", "data labeling", "machine learning"],
     "transcription": ["transcription", "transcriber", "voice", "speech", "linguist", "audio"],
     "data": ["data entry", "web research", "research assistant", "data collection", "virtual assistant", "internet research"],
     "photo": ["photo", "image collection", "data collection", "field data", "image annotation"],
