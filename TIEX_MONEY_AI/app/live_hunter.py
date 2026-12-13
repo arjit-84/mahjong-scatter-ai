@@ -18,6 +18,11 @@ ROLE_TERMS = {
     "data": ["data entry", "web research", "research assistant", "data collection", "virtual assistant", "internet research"],
     "photo": ["photo", "image collection", "data collection", "field data", "image annotation"],
 }
+# Prevent broad mentions of AI in marketing/sales roles from being treated as AI task work.
+ROLE_EXCLUDED_TITLE_TERMS = {
+    "ai": ["growth", "marketing", "sales", "business development", "account executive",
+           "demand generation", "seo", "social media", "brand strategist", "public relations"],
+}
 
 def _plain(value):
     text = re.sub(r"<[^>]+>", " ", str(value or ""))
@@ -27,6 +32,12 @@ def _match_terms(job, terms):
     haystack = " ".join([job.get("jobTitle", ""), job.get("jobExcerpt", ""),
                          job.get("jobDescription", ""), " ".join(job.get("jobIndustry") or [])]).lower()
     return any(term in haystack for term in terms)
+
+def _role_matches(job, role):
+    title = _plain(job.get("jobTitle")).lower()
+    if any(term in title for term in ROLE_EXCLUDED_TITLE_TERMS.get(role, [])):
+        return False
+    return _match_terms(job, ROLE_TERMS[role])
 
 def _region_status(geo):
     value = str(geo or "").lower()
@@ -41,8 +52,7 @@ def _normalize(job, role, device):
     geo = _plain(job.get("jobGeo"))
     text = (title + " " + excerpt + " " + description).lower()
     region = _region_status(geo)
-    role_terms = ROLE_TERMS[role]
-    role_match = _match_terms(job, role_terms)
+    role_match = _role_matches(job, role)
     phone_terms = ["mobile", "smartphone", "android", "phone", "ios", "mobile app"]
     device_status = "tidak_diketahui"
     if any(term in text for term in phone_terms):
@@ -108,7 +118,6 @@ async def live_search(role: str = Query("ai", pattern="^(ai|transcription|data|p
             if not _CACHE["jobs"]:
                 raise HTTPException(status_code=502, detail=f"Sumber lowongan sementara tidak dapat diakses: {type(exc).__name__}")
     jobs = _CACHE["jobs"]
-    terms = ROLE_TERMS[role]
     results = []
     for job in jobs:
         item = _normalize(job, role, device)
@@ -116,7 +125,7 @@ async def live_search(role: str = Query("ai", pattern="^(ai|transcription|data|p
         geo = item["location"].lower()
         if not any(x in geo for x in ["indonesia", "worldwide", "anywhere", "global", "asia", "apac"]):
             continue
-        if not _match_terms(job, terms):
+        if not _role_matches(job, role):
             continue
         if device == "phone" and item["device_status"] == "kemungkinan_perlu_komputer":
             item["match_score"] = max(0, item["match_score"] - 20)
