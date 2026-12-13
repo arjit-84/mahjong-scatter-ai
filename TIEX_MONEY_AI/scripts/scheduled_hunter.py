@@ -17,9 +17,20 @@ TERMS = {
     "photo": ["photo", "image collection", "image annotation", "field data"],
 }
 REGIONS = ["indonesia", "worldwide", "anywhere", "global", "asia", "apac"]
+ROLE_EXCLUDED_TITLE_TERMS = {
+    "ai": ["growth", "marketing", "sales", "business development", "account executive",
+           "demand generation", "seo", "social media", "brand strategist", "public relations"],
+}
 
 def plain(value):
     return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", str(value or "")))).strip()
+
+def role_matches(job, role):
+    title = plain(job.get("jobTitle")).lower()
+    if any(term in title for term in ROLE_EXCLUDED_TITLE_TERMS.get(role, [])):
+        return False
+    haystack = " ".join([title, plain(job.get("jobExcerpt")), plain(job.get("jobDescription"))]).lower()
+    return any(term in haystack for term in TERMS[role])
 
 def main():
     role = os.getenv("TIEX_ROLE", "ai").lower()
@@ -43,7 +54,7 @@ def main():
         description = plain(job.get("jobDescription"))
         geo = plain(job.get("jobGeo"))
         haystack = (title + " " + excerpt + " " + description).lower()
-        if not any(term in haystack for term in TERMS[role]):
+        if not role_matches(job, role):
             continue
         if not any(region in geo.lower() for region in REGIONS):
             continue
