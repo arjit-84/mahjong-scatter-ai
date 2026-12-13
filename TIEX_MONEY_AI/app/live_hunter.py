@@ -108,7 +108,7 @@ async def live_search(role: str = Query("ai", pattern="^(ai|transcription|data|p
     if now - _CACHE["at"] > CACHE_SECONDS:
         try:
             async with httpx.AsyncClient(timeout=18.0, headers={"User-Agent": "TIEX-Money-AI/1.0 (personal job discovery; contact via repository)"}) as client:
-                response = await client.get(API_URL, params={"count": 100, "geo": "indonesia"})
+                response = await client.get(API_URL, params={"count": 100})
                 response.raise_for_status()
                 data = response.json()
                 jobs = data.get("jobs", []) if isinstance(data, dict) else []
