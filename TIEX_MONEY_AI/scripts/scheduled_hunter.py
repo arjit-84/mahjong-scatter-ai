@@ -41,7 +41,7 @@ def main():
         role = "ai"
     # Non-sensitive, user-approved keywords only; never read credentials or identity data.
     profile_keywords = [part.strip().lower() for part in os.getenv("TIEX_PROFILE_KEYWORDS", "").split(",") if part.strip()][:20]
-    query = urllib.parse.urlencode({"count": 100, "geo": "indonesia"})
+    query = urllib.parse.urlencode({"count": 100})
     url = "https://jobicy.com/api/jobs?" + query
     request = urllib.request.Request(url, headers={"User-Agent": "TIEX-Money-AI/2.0 public read-only job discovery"})
     with urllib.request.urlopen(request, timeout=25) as response:
